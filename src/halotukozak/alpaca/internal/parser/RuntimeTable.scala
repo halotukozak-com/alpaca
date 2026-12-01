@@ -30,13 +30,11 @@ final class RuntimeTable[Ctx <: ParserCtx] @publicInBinary private[parser] (
   import RuntimeAction.*
 
   /** The action for a given state and symbol, or `null` if the grammar accepts no such symbol there. */
-  def get(state: Int, symbol: Symbol): RuntimeAction[Ctx] | Null = rows(state).get(symbol) match
-    case Some(action) => action
-    case None => null
+  def get(state: Int, symbol: Symbol): RuntimeAction[Ctx] | Null = rows(state).getOrElse(symbol, null)
 
   /** The state the parser moves to after reducing to `nonTerminal` with `state` uncovered on top of the stack. */
-  def goto(state: Int, nonTerminal: NonTerminal): Int = rows(state).get(nonTerminal) match
-    case Some(Shift(gotoState)) => gotoState
+  def goto(state: Int, nonTerminal: NonTerminal): Int = rows(state).getOrElse(nonTerminal, null) match
+    case Shift(gotoState) => gotoState
     case _ => throw AlgorithmError(show"No goto on $nonTerminal in state $state")
 
   /**

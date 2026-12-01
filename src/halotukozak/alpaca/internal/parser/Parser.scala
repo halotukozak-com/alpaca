@@ -7,6 +7,7 @@ import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefi
 import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, ValidName, *}
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
+import halotukozak.commons.Maybe
 
 import scala.NamedTuple.AnyNamedTuple
 import scala.annotation.{publicInBinary, tailrec}
@@ -68,8 +69,8 @@ abstract class Parser[Ctx <: ParserCtx](
     nodeStack += Node.Result(null)
     val errors = mutable.ListBuffer.empty[ParserError withFields LexemeFields]
 
-    // The accepted root node, or `None` when an error stopped the parser.
-    @tailrec def loop(remaining: List[Lexeme[?, ?] withFields LexemeFields]): Option[Node] = {
+    // The accepted root node, or `null` when an error stopped the parser.
+    @tailrec def loop(remaining: List[Lexeme[?, ?] withFields LexemeFields]): Maybe[Node] = {
       val (current, nextSymbol) = remaining match
         case Nil => (Lexeme.EOF, Symbol.EOF)
         case head :: _ => (head, Terminal(Printable(head.name)))
@@ -90,7 +91,7 @@ abstract class Parser[Ctx <: ParserCtx](
             case ErrorHandling.Strategy.SkipOne if remaining.nonEmpty => loop(remaining.tail)
             case ErrorHandling.Strategy.SkipToNextMatch if remaining.nonEmpty =>
               loop(remaining.tail.dropWhile(lexeme => !expectedTerminals.contains(Terminal(Printable(lexeme.name)))))
-            case _ => None
+            case _ => null
 
         case RuntimeAction.Shift(gotoState) =>
           stateStack += gotoState
@@ -102,7 +103,7 @@ abstract class Parser[Ctx <: ParserCtx](
           val size = production.size
           val uncoveredState = stateStack(stateStack.size - 1 - size)
 
-          if production.lhs == Symbol.Start && uncoveredState == 0 then Some(nodeStack.last)
+          if production.lhs == Symbol.Start && uncoveredState == 0 then nodeStack.last
           else {
             val top = nodeStack.size - 1
             val children = Array.better.tabulate(size)(index => nodeStack(top - index).get)
@@ -123,7 +124,7 @@ abstract class Parser[Ctx <: ParserCtx](
     }
 
     // the accepted root is the start rule's value, never a token
-    val value = loop(lexemes).map: root =>
+    val value: Option[R] = Option(loop(lexemes)).map: root =>
       val Node.Result(result) = root.runtimeChecked
       result.asInstanceOf[R]
 
