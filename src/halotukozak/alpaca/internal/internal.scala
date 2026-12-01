@@ -98,7 +98,7 @@ private[internal] given [T: {ToExpr as toExpr}] => ToExpr[T | Null]:
     case null => '{ null }
     case value: T @unchecked => toExpr.apply(value)
 
-export halotukozak.commons.{maybeToExprFactory, maybeFromExprFactory}
+export halotukozak.commons.{maybeFromExprFactory, maybeToExprFactory}
 
 private[internal] given [T: {MCodec as codec}] => MCodec[T | Null] = codec.nullable
 
