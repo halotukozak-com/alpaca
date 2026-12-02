@@ -49,7 +49,7 @@ jobs:
           java-version: 21
           distribution: 'temurin'
       - name: Setup coursier cache
-        uses: coursier/cache-action@v9.0
+        uses: coursier/cache-action@v8.1
       - uses: VirtusLab/scala-cli-setup@v1
       - name: Check binary and TASTy compatibility
         id: mima
@@ -62,8 +62,34 @@ jobs:
           org=com.halotukozak
           name=$REPO_NAME
 
-          new_jar=$(./mill --disable-ticker show jvm.jar | tail -1 | sed -E 's/^"[a-z]*ref:v[0-9]+:[0-9a-f]+://; s/"$//')
-          mill_cp=$(./mill --disable-ticker show jvm.compileClasspath | jq -r '.[]' | sed -E 's/^[a-z]*ref:v[0-9]+:[0-9a-f]+://' | paste -sd: -)
+          # `mill show` prints paths as reproducible aliases, e.g.
+          #   "ref:v0:6323ff65:ffc9776e:$MILL_OUT/jvm/jar.dest/out.jar"
+          #   "qref:v1:7c169e39::$COURSIER/https/repo1.maven.org/..."
+          # (hash prefix + a $MILL_OUT / $WORKSPACE / $COURSIER placeholder).
+          # Strip the prefix and expand the placeholder into a real path;
+          # paths that are already absolute pass through unchanged.
+          # Usage: ... | expand_mill_paths <workspace dir>
+          coursier_cache=${COURSIER_CACHE:-}
+          if [ -z "$coursier_cache" ]; then
+            for d in "$HOME/.cache/coursier/v1" "$HOME/Library/Caches/Coursier/v1"; do
+              if [ -d "$d" ]; then coursier_cache=$d; break; fi
+            done
+          fi
+          expand_mill_paths() {
+            local ws=$1 p
+            while IFS= read -r p; do
+              p=$(printf '%s' "$p" | sed -E 's/^[a-z]*ref:v[0-9]+:([0-9a-f]*:){1,2}//')
+              case $p in
+                '$MILL_OUT'*) p="$ws/${MILL_OUTPUT_DIR:-out}${p#\$MILL_OUT}" ;;
+                '$WORKSPACE'*) p="$ws${p#\$WORKSPACE}" ;;
+                '$COURSIER'*) p="$coursier_cache${p#\$COURSIER}" ;;
+              esac
+              printf '%s\n' "$p"
+            done
+          }
+
+          new_jar=$(./mill --disable-ticker show jvm.jar | tail -1 | jq -r . | expand_mill_paths "$PWD")
+          mill_cp=$(./mill --disable-ticker show jvm.compileClasspath | jq -r '.[]' | expand_mill_paths "$PWD" | paste -sd: -)
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
             base_sha=$(git rev-parse HEAD^1)
@@ -76,8 +102,8 @@ jobs:
               exit 0
             fi
             echo "Baseline: $baseline_label (does this PR itself introduce a new incompatibility?)"
-            old_jar=$(cd "$RUNNER_TEMP/old-src" && ./mill --disable-ticker show jvm.jar | tail -1 | sed -E 's/^"[a-z]*ref:v[0-9]+:[0-9a-f]+://; s/"$//')
-            old_cp=$(cd "$RUNNER_TEMP/old-src" && ./mill --disable-ticker show jvm.compileClasspath | jq -r '.[]' | sed -E 's/^[a-z]*ref:v[0-9]+:[0-9a-f]+://' | paste -sd: -)
+            old_jar=$(cd "$RUNNER_TEMP/old-src" && ./mill --disable-ticker show jvm.jar | tail -1 | jq -r . | expand_mill_paths "$PWD")
+            old_cp=$(cd "$RUNNER_TEMP/old-src" && ./mill --disable-ticker show jvm.compileClasspath | jq -r '.[]' | expand_mill_paths "$PWD" | paste -sd: -)
             shared_cp="$mill_cp"
           else
             # Latest stable release. `--sort=-v:refname` alone ranks v1.0.0-RC1
