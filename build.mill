@@ -1,5 +1,5 @@
 //| mill-version: 1.4.1
-//| mill-jvm-version: 21
+//| mill-jvm-version: 25
 //| mvnDeps:
 //| - com.lihaoyi::mill-contrib-scoverage:$MILL_VERSION
 //| - com.lihaoyi::mill-contrib-sonatypecentral:$MILL_VERSION
