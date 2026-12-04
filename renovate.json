@@ -26,6 +26,13 @@
       ],
       "matchCurrentVersion": "/^3\\./",
       "allowedVersions": "/^3\\.9\\.\\d+$/"
+    },
+    {
+      "description": "tasty-query: stay on 1.9.x. 1.10+ is built with Scala 3.10 (TASTy 28.10), which the Scala 3.9 compiler in .mima/tasty-compat-check.scala cannot read. Lift together with the Scala 3.9 LTS cap above",
+      "matchDepNames": [
+        "ch.epfl.scala:tasty-query_3"
+      ],
+      "allowedVersions": "/^1\\.[0-9]\\.\\d+$/"
     }
   ],
   "customManagers": [
@@ -38,7 +45,8 @@
         "/(^|/)docs/_docs/index\\.md$/",
         "/(^|/)build\\.sc$/",
         "/(^|/)build\\.mill$/",
-        "/\\.mill$/"
+        "/\\.mill$/",
+        "/(^|/)\\.mima/tasty-compat-check\\.scala$/"
       ],
       "matchStrings": [
         "//> using (?:test\\.)?dep \"?(?<groupId>[\\w.-]+)::(?<artifactId>[\\w.-]+):{1,2}(?<currentValue>[\\w.-]+)\"?",
@@ -76,7 +84,8 @@
         "/(^|/)docs/_docs/index\\.md$/",
         "/(^|/)build\\.sc$/",
         "/(^|/)build\\.mill$/",
-        "/\\.mill$/"
+        "/\\.mill$/",
+        "/(^|/)\\.mima/tasty-compat-check\\.scala$/"
       ],
       "matchStrings": [
         "//> using scala \"?(?<currentValue>[\\w.-]+)\"?",
@@ -93,6 +102,7 @@
       "description": "Scala Native version: scala-cli --native-version, Mill `def scalaNativeVersion`",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^shared/[^/]+\\.ya?ml$/",
         "/(^|/)build\\.sc$/",
         "/(^|/)build\\.mill$/",
         "/\\.mill$/"
@@ -109,7 +119,10 @@
     {
       "customType": "regex",
       "description": "scala-cli --js-version in GitHub workflows",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^shared/[^/]+\\.ya?ml$/"
+      ],
       "matchStrings": [
         "--js-version (?<currentValue>[\\w.-]+)"
       ],
@@ -167,5 +180,13 @@
       "packageNameTemplate": "com.typesafe:mima-core_2.13",
       "datasourceTemplate": "maven"
     }
-  ]
+  ],
+  "github-actions": {
+    "description": "Default github-actions patterns plus shared/*.yml, the workflow templates synced to other repos",
+    "managerFilePatterns": [
+      "/(^|/)(workflow-templates|\\.(?:github|gitea|forgejo)/(?:workflows|actions))/.+\\.ya?ml$/",
+      "/(^|/)action\\.ya?ml$/",
+      "/^shared/[^/]+\\.ya?ml$/"
+    ]
+  }
 }
