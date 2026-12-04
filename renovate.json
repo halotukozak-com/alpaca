@@ -6,6 +6,11 @@
   "platformAutomerge": true,
   "packageRules": [
     {
+      "description": "The JDK is pinned to exactly 25 (not a vendor build like 25.0.1+9.0.LTS); do not let Renovate rewrite it",
+      "matchDatasources": ["java-version"],
+      "enabled": false
+    },
+    {
       "description": "Automerge patch updates",
       "matchUpdateTypes": ["patch"],
       "automerge": true
@@ -118,13 +123,17 @@
     },
     {
       "customType": "regex",
-      "description": "scala-cli --js-version in GitHub workflows",
+      "description": "Scala.js version: scala-cli --js-version in GitHub workflows, Mill `def scalaJSVersion`",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
-        "/^shared/[^/]+\\.ya?ml$/"
+        "/^shared/[^/]+\\.ya?ml$/",
+        "/(^|/)build\\.sc$/",
+        "/(^|/)build\\.mill$/",
+        "/\\.mill$/"
       ],
       "matchStrings": [
-        "--js-version (?<currentValue>[\\w.-]+)"
+        "--js-version (?<currentValue>[\\w.-]+)",
+        "def scalaJSVersion\\s*=\\s*\"(?<currentValue>[\\w.-]+)\""
       ],
       "depNameTemplate": "scala-js",
       "packageNameTemplate": "scala-js/scala-js",
