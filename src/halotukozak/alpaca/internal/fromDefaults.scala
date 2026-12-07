@@ -1,6 +1,8 @@
 package halotukozak
 package alpaca.internal
 
+// capture checking is off here: capability `fresh` leaks out of the quoted `map` into the outer capture set
+
 import halotukozak.commons.containsOnly
 
 import halotukozak.made.{Made, MadeElem, MadeFieldElem, NotExists}

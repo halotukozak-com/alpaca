@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 import scala.annotation.{implicitNotFound, publicInBinary}
 
 // The scopes have a file of their own because an opaque type is transparent to the whole file that declares it: next to

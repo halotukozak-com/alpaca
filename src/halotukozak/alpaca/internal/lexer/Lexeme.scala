@@ -3,6 +3,11 @@ package alpaca
 package internal
 package lexer
 
+import language.experimental.captureChecking
+
+// separation checking is off here: `BuildFrom[Array[?]^{any.rd}, String, Array[String]^]` does not conform where
+//   `lazyZip(...).map` expects it
+
 import halotukozak.alpaca.internal.ValidName
 
 import scala.NamedTuple.AnyNamedTuple

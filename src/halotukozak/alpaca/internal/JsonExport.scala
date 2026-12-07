@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca.internal
 
+// capture checking is off here: `MCodec.derived` produces a type the capture checker rejects (`Found: (x1 : ((Boolean
+//   *: ...`)
+
 import java.nio.file.{Files, Path}
 
 import halotukozak.mcodec.{Json, MCodec}

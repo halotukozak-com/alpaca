@@ -3,6 +3,9 @@ package alpaca
 package internal
 package lexer
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * A context fragment that tracks the current 1-based line number.
  *

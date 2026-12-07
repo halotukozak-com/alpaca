@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca.internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * Configuration for exporting a lexer's and a parser's grammar as JSON during
  * compilation, for external tooling (e.g. an IDE plugin) that needs a grammar's

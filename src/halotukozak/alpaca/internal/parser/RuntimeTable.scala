@@ -3,6 +3,9 @@ package alpaca
 package internal
 package parser
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 import halotukozak.alpaca.ParserCtx
 
 import scala.annotation.{publicInBinary, tailrec}

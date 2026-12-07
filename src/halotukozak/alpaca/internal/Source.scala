@@ -1,5 +1,7 @@
 package halotukozak.alpaca.internal
 
+// capture checking is off here: `derives MCodec` produces a type the capture checker rejects
+
 import halotukozak.mcodec.MCodec
 
 import scala.quoted.*

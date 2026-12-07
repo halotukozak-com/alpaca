@@ -3,6 +3,8 @@ package alpaca
 package internal
 package parser
 
+// capture checking is off here: `MCodec` derivation produces a type the capture checker rejects
+
 import halotukozak.alpaca.internal.Showable
 import halotukozak.made.annotation.name
 import halotukozak.mcodec.MCodec

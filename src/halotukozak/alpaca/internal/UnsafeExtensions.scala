@@ -2,6 +2,9 @@ package halotukozak
 package alpaca
 package internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * Raises a compilation error or runtime exception for unreachable code.
  *

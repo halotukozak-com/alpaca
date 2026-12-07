@@ -2,6 +2,9 @@ package halotukozak
 package alpaca
 package internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 import scala.annotation.publicInBinary
 
 /**

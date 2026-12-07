@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * What [[production]] returns: the parser's named productions as members, each a [[Production]], so
  * `production.plus` is the production named `"plus"`.

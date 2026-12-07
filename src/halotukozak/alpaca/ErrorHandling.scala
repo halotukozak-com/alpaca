@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+// capture checking is off here: the `handle` function type does not conform to the context function type the strategy
+//   requires
+
 import scala.annotation.publicInBinary
 
 /**

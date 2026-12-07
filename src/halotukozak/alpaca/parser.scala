@@ -1,6 +1,8 @@
 package halotukozak
 package alpaca
 
+// capture checking is off here: a local reach capability `elements*` leaks into the capture scope of `resolutions`
+
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.{Lexeme, Token}
 import halotukozak.alpaca.internal.parser.{Production as _, *}
