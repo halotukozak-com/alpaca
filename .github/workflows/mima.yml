@@ -123,7 +123,11 @@ jobs:
             baseline_label="$base_version"
             echo "Baseline: $org:${name}_3:$base_version"
             printf '' > "$RUNNER_TEMP/empty.scala"
-            old_cp=$(scala-cli --power compile "$RUNNER_TEMP/empty.scala" --dependency "$org::$name:$base_version" --print-class-path | tail -1)
+            # Resolve the release with the project's own Scala version. scala-cli
+            # would otherwise take the latest one, whose library TASTy may be too
+            # new for the tasty-query that TASTy-MiMa runs on.
+            scala_version=$(./mill --disable-ticker show jvm.scalaVersion | tail -1 | jq -r .)
+            old_cp=$(scala-cli --power compile "$RUNNER_TEMP/empty.scala" --scala "$scala_version" --dependency "$org::$name:$base_version" --print-class-path | tail -1)
             old_jar=$(printf '%s' "$old_cp" | tr ':' '\n' | grep "/${name}_3/$base_version/")
             shared_cp="$old_cp:$mill_cp"
           fi
