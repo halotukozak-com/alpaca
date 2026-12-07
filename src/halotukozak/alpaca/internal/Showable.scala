@@ -2,6 +2,9 @@ package halotukozak
 package alpaca
 package internal
 
+// capture checking is off here: a lambda converted to `Showable[U]` captures `this` and `f`, but `Showable` is expected
+//   to be pure
+
 import halotukozak.commons.*
 import halotukozak.made.*
 

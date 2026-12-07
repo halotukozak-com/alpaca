@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * A lexer or a parser context, [[LexerCtx]] or [[ParserCtx]]: a case class whose fields all have default values, read
  * and assigned as `ctx` in lexer rules, parser actions and the handlers built by [[ErrorHandling.forLexer]] and

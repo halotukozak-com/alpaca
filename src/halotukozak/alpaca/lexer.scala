@@ -1,6 +1,11 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+
+// separation checking is off here: `private var lastLexeme` is a mutable variable in a class that does not extend
+//   `Stateful` or `Mutable`
+
 import alpaca.internal.*
 import alpaca.internal.lexer.{IgnoredToken as _, Token as _, *}
 

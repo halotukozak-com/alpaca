@@ -3,6 +3,11 @@ package alpaca
 package internal
 package lexer
 
+import language.experimental.captureChecking
+
+// separation checking is off here: `private var size` is a mutable variable in a class that does not extend `Stateful`
+//   or `Mutable`
+
 import java.io.{Closeable, Reader}
 import java.nio.charset.{Charset, StandardCharsets}
 import java.nio.file.{Files, Path}

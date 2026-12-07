@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca.internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 import scala.annotation.publicInBinary
 import scala.collection.Factory
 import scala.reflect.ClassTag

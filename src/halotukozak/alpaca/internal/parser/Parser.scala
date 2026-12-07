@@ -3,6 +3,8 @@ package alpaca
 package internal
 package parser
 
+// capture checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
+
 import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, Result, Rule}
 import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, ValidName, *}
 import halotukozak.alpaca.internal.lexer.Lexeme

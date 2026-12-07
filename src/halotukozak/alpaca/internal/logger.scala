@@ -1,6 +1,10 @@
 package halotukozak
 package alpaca.internal
 
+import language.experimental.captureChecking
+
+// separation checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
+
 import java.io.{BufferedWriter, FileWriter}
 import java.nio.file.{Files, Path}
 import java.util.concurrent.ConcurrentHashMap

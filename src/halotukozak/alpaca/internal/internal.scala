@@ -1,6 +1,8 @@
 package halotukozak
 package alpaca.internal
 
+// capture checking is off here: `dropInlined` is not included in the capture set of the pattern that uses it
+
 import halotukozak.mcodec.MCodec
 
 import scala.NamedTuple.{AnyNamedTuple, NamedTuple}

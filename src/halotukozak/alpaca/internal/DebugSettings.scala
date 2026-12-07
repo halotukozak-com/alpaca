@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca.internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * Where the `parser` macro writes its debug files (productions, parse and action tables, conflict resolutions)
  * during compilation, read from the `ALPACA_DEBUG_DIR` environment variable.

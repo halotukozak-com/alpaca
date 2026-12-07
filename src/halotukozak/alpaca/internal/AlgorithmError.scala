@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca.internal
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * Exception thrown when an algorithmic error occurs during lexing or parsing.
  *

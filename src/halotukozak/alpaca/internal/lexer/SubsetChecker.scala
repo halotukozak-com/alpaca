@@ -3,6 +3,9 @@ package alpaca
 package internal
 package lexer
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 import halotukozak.regex.{Regex, Subset}
 
 /**

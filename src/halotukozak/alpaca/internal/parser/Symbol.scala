@@ -3,6 +3,8 @@ package alpaca
 package internal
 package parser
 
+// capture checking is off here: `MCodec` derivation produces a type the capture checker rejects
+
 import Symbol.SyntheticInfix
 import halotukozak.alpaca.internal.{Printable, Showable}
 import halotukozak.mcodec.MCodec

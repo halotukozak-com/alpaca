@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * The outcome of tokenizing or parsing: the value, or the errors met on the way.
  *

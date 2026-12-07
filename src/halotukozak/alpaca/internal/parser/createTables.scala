@@ -3,6 +3,8 @@ package alpaca
 package internal
 package parser
 
+// capture checking is off here: `tables.parseTable` does not conform to `RuntimeTable[Ctx]` under capture checking
+
 import halotukozak.alpaca.internal.Csv.toCsv
 import halotukozak.alpaca.internal.lexer.Token
 import halotukozak.mcodec.MCodec
