@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.jvm") version "2.5.0"
     id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
     id("org.jetbrains.intellij.platform")
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jetbrains.changelog") version "2.5.0"
 }
