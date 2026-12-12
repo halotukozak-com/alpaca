@@ -35,6 +35,10 @@ permissions:
 # On a plain push, there's no PR to label, so the report falls back to
 # comparing against the last stable release (pre-release tags such as
 # v1.0.0-RC1 are skipped, unless there's no stable tag yet) for the summary.
+#
+# A PR from a fork (Scala Steward opens its PRs from one) gets a read-only token, so labelling and commenting
+# would fail with HTTP 403 and fail the whole job. The compatibility check itself still runs, and its result is
+# in the job summary.
 jobs:
   mima:
     name: MiMa (binary)
@@ -205,7 +209,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Label needs-major / needs-minor
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -236,7 +240,7 @@ jobs:
           done
 
       - name: Post sticky comment with compatibility report
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
