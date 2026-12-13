@@ -38,7 +38,8 @@ private def updatingErrorHandling[Ctx <: AlpacaCtx: Type, Err: Type](
   name: String,
 ): Expr[ErrorHandling[Ctx]] = {
   import quotes.reflect.*
-  given diagnostics: (Diagnostics^) = Diagnostics()
+  val diagnostics: Diagnostics^ = Diagnostics()
+  given diagnostics.type = diagnostics
 
   // the handler is found by the context type alone, so a context of both kinds would give it the other kind's errors
   if TypeRepr.of[Ctx] <:< TypeRepr.of[LexerCtx & ParserCtx] then
