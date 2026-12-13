@@ -2,9 +2,7 @@ package halotukozak
 package alpaca.internal
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `private var reported` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
+import language.experimental.separationChecking
 
 import scala.quoted.*
 
@@ -14,12 +12,12 @@ import scala.quoted.*
  * Whether a macro expansion has reported any compile error, e.g. to skip side effects, such as the grammar export, that
  * need a valid definition. Create one per expansion, as a `given` for [[error]] and [[errorAndAbort]].
  */
-private[internal] final class Diagnostics:
+private[internal] final class Diagnostics extends caps.Stateful:
   private var reported = false
 
   def hasErrors: Boolean = reported
 
-  private[internal] def markError(): Unit = reported = true
+  private[internal] update def markError(): Unit = reported = true
 
 /**
  * Reports a compile error at `pos` and gives the [[Default]] value of `T`, e.g. `None` to skip what is reported.
@@ -27,11 +25,11 @@ private[internal] final class Diagnostics:
  * Use this instead of `quotes.reflect.report.error`: the position is mandatory, so an error can't silently land on
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
-private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
+private[internal] def error(using Quotes, Diagnostics^)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
   summon[Diagnostics].markError()
   quotes.reflect.report.error(withLocation(message, pos), pos)
   summon[Default[T]]()
-private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
+private[internal] def error(using Quotes, Diagnostics^)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
 
@@ -41,10 +39,10 @@ private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Show
  * Use this instead of `quotes.reflect.report.errorAndAbort`: the position is mandatory, so an error can't silently
  * land on the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
-private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, pos: quotes.reflect.Position): Nothing =
+private[internal] def errorAndAbort(using Quotes, Diagnostics^)(message: Shown, pos: quotes.reflect.Position): Nothing =
   summon[Diagnostics].markError()
   quotes.reflect.report.errorAndAbort(withLocation(message, pos), pos)
-private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, source: Source): Nothing =
+private[internal] def errorAndAbort(using Quotes, Diagnostics^)(message: Shown, source: Source): Nothing =
   val (located, pos) = locate(message, source)
   errorAndAbort(located, pos)
 
@@ -52,7 +50,7 @@ private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, s
  * Aborts the macro expansion if any error has been reported, without reporting another one: each error is already at
  * its own position.
  */
-private[internal] def abortOnErrors()(using Diagnostics): Unit =
+private[internal] def abortOnErrors()(using Diagnostics^{caps.any.rd}): Unit =
   if summon[Diagnostics].hasErrors then throw new scala.quoted.runtime.StopMacroExpansion
 
 /**

@@ -63,7 +63,7 @@ private[internal] def replaceScope[Ctx <: AlpacaCtx: Type](
 private[internal] def threadCtx[Ctx <: AlpacaCtx: Type, Body: Type, Result: Type](
   using
   quotes: Quotes,
-  diagnostics: Diagnostics,
+  diagnostics: Diagnostics^,
 )(
   owner: quotes.reflect.Symbol,
   initial: Expr[Ctx],
@@ -159,7 +159,7 @@ private[internal] def assignsCtx(using quotes: Quotes)(body: quotes.reflect.Term
  */
 private[internal] def rewriteCtxMutations(using
   Quotes,
-  Diagnostics,
+  Diagnostics^,
 )(
   ctxVar: quotes.reflect.Symbol,
 )(

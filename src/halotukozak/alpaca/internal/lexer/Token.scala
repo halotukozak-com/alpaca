@@ -51,89 +51,11 @@ private[lexer] object TokenInfo:
   private val counter = AtomicInteger(0)
 
   /**
-   * Creates a TokenInfo expression from a name and the alternatives of its regex pattern.
-   *
-   * This constructs an expression that will
-   * create a TokenInfo at runtime. An invalid pattern is reported as an error without aborting,
-   * so the lexer is still typed from all of its cases.
-   *
-   * @param name the token name, already validated
-   * @param alternatives the regex patterns, joined with `|` into the token's pattern
-   * @param ignored whether matches of this token are dropped from the lexeme stream
-   * @param quotes the Quotes instance
-   * @return a TokenInfo expression, together with the pattern's already-parsed [[Regex]] so
-   *         callers don't have to parse it again, or `None` if the pattern is invalid
-   */
-// $COVERAGE-OFF$
-  def apply(using
-    Quotes,
-    Diagnostics,
-  )(
-    name: ValidName,
-    alternatives: List[String],
-    ignored: Boolean,
-    pos: quotes.reflect.Position,
-  ): CompiledPattern = {
-    import quotes.reflect.*
-    val pattern = alternatives.mkString("|")
-    def reportInvalid[T: Default](err: RegexParseError): T =
-      error(show"""Invalid regex pattern for token "${Printable(name)}": $err""", pos)
-
-    extension [L, R](either: Either[L, R]) def onLeft(op: L => Unit): either.type = either.tap(_.left.foreach(op))
-
-    val hasValidAlternatives = alternatives match
-      case _ :: Nil => true
-      case alternatives =>
-        // a strict List, so that every invalid alternative is reported before `forall` stops at the first
-        val parsed = for alternative <- alternatives yield RegexParser.parse(alternative).onLeft(reportInvalid)
-        parsed.forall(_.isRight)
-
-    val regex: Option[Regex] = if hasValidAlternatives then
-      RegexParser
-        .parse(pattern)
-        .onLeft(reportInvalid)
-        .toOption
-        .filter: regex =>
-          if regex.nullable then
-            error(
-              //format: off
-              show"""Token "${Printable(name)}" can match the empty string ("${Printable(pattern)}"); a token must consume at least one character""",
-              //format: on
-              pos,
-            )
-          // the lexer matches each token at the start of the rest of the input, so `^` would hold at every token
-          else if regex.hasStartAnchor then
-            error(
-              //format: off
-              show"""Token "${Printable(name)}" uses a start-of-input anchor `^`/`\\A` ("${Printable(pattern)}"), which a token pattern can't: each token is matched where the previous one ended""",
-              //format: on
-              pos,
-            )
-          else
-            TokenMatcher.unsupportedConstructs(regex) match
-              case unsupported :: _ =>
-                error(
-                  //format: off
-                  show"""Token "${Printable(name)}" uses ${unsupported.construct.showRaw} ("${Printable(pattern)}"), which a token pattern can't: a token only sees the text it matches""",
-                  //format: on
-                  pos,
-                )
-              case Nil => true
-    else None
-
-    (
-      tokenType = ConstantType(StringConstant(name)).asType.asInstanceOf[Type[? <: ValidName]],
-      info = TokenInfo(Printable(name), nextRegexGroupName(), Printable(pattern), ignored),
-      regex = regex,
-    )
-  }
-
-  /**
    * Generates a unique name for a regex capture group.
    *
    * @return a unique token group name
    */
-  private def nextRegexGroupName(): String = s"token${counter.getAndIncrement()}"
+  private[lexer] def nextRegexGroupName(): String = s"token${counter.getAndIncrement()}"
 
   given Showable[TokenInfo] = Showable.fromToString
 

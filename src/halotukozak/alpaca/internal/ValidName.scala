@@ -33,7 +33,7 @@ private[alpaca] object ValidName:
    * @param name the token name to validate
    * @return the name if it is valid, `None` once it has been reported
    */
-  private[internal] def apply(using Quotes, Diagnostics)(name: String, pos: quotes.reflect.Position)
+  private[internal] def apply(using quotes: Quotes, diagnostics: Diagnostics^)(name: String, pos: quotes.reflect.Position)
     : Option[ValidName] =
     name match
       case "" => error(show"Invalid token name: it is empty", pos)
