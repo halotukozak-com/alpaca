@@ -1,8 +1,8 @@
 package halotukozak
 package alpaca
 
-// capture checking is off here: the `handle` function type does not conform to the context function type the strategy
-//   requires
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import scala.annotation.publicInBinary
 
@@ -33,7 +33,7 @@ opaque type ErrorHandling[Ctx <: AlpacaCtx] = (Ctx, LexerError | ParserError) =>
 object ErrorHandling:
   @publicInBinary private[alpaca] def apply[Ctx <: AlpacaCtx](
     handle: (Ctx, LexerError | ParserError) => (strategy: Strategy, ctx: Ctx),
-  ): ErrorHandling[Ctx] =
+  ): ErrorHandling[Ctx]^{handle} =
     handle
 
   extension [Ctx <: AlpacaCtx](errorHandling: ErrorHandling[Ctx])
