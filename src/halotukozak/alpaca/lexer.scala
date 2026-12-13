@@ -179,6 +179,8 @@ trait LexerCtx extends Product, Selectable:
   private var lastLexeme: Lexeme[?, ?] | Null = compiletime.uninitialized
   private var lastRawMatched: String = compiletime.uninitialized
   private var input: CharSequence = compiletime.uninitialized
+  // how much of `input` is already tokenized; stays 0 for a `LazyReader`, which drops what it has passed
+  private var position: Int = 0
 
   /**
    * A copy of at most the next `n` characters of the input still to be tokenized, fewer at its end.
@@ -192,7 +194,7 @@ trait LexerCtx extends Product, Selectable:
    */
   final def peek(n: Int): String =
     require(n >= 0, s"peek length must be non-negative, got $n")
-    input.subSequence(0, math.min(n, input.length)).toString
+    input.subSequence(position, position + math.min(n, input.length - position)).toString
 
   /**
    * Propagates the engine-internal bookkeeping fields above from `prev` onto
@@ -206,6 +208,7 @@ trait LexerCtx extends Product, Selectable:
   @publicInBinary
   private[alpaca] def carryEngineStateFrom(prev: LexerCtx): this.type =
     input = prev.input
+    position = prev.position
     lastRawMatched = prev.lastRawMatched
     lastLexeme = prev.lastLexeme
     this
@@ -220,9 +223,20 @@ object LexerCtx:
 
   extension (ctx: LexerCtx) {
 
-    /** The input still to be tokenized. */
+    /** The input being tokenized, from [[position]] on still to be read. */
     @publicInBinary private[alpaca] def input: CharSequence = ctx.input
-    @publicInBinary private[alpaca] def input_=(remaining: CharSequence): Unit = ctx.input = remaining
+    @publicInBinary private[alpaca] def position: Int = ctx.position
+
+    /** Starts tokenizing `source` from its beginning. */
+    @publicInBinary private[alpaca] def reset(source: CharSequence): Unit = {
+      ctx.input = source
+      ctx.position = 0
+    }
+
+    /** Moves past the next `count` characters. */
+    @publicInBinary private[alpaca] def advance(count: Int): Unit = ctx.input match
+      case reader: LazyReader => reader.from(count): Unit
+      case _ => ctx.position += count
 
     /** The raw string the last token matched. */
     @publicInBinary private[alpaca] def lastRawMatched: String = ctx.lastRawMatched

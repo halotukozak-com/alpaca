@@ -66,51 +66,54 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
    */
   final def tokenize(input: CharSequence): Result[Ctx, List[Lexeme], LexerError] = {
     var globalCtx = initialCtx()
-    globalCtx.input = input match
-      case reader: LazyReader => reader
-      case _ => OffsetCharSequence(input)
+    globalCtx.reset(input)
 
     val acc = mutable.ListBuffer.empty[Lexeme]
     val errors = mutable.ListBuffer.empty[LexerError]
     var stopped = false
 
-    while !globalCtx.input.isEmpty do {
-      val step: Step[Ctx] = matcher.matchAt(globalCtx.input, 0) match {
-        case m if m != null && m.end > 0 =>
-          val matchedStr = globalCtx.input.subSequence(0, m.end).toString
+    while globalCtx.position < globalCtx.input.length do {
+      val start = globalCtx.position
+      val step: Step[Ctx] = matcher.matchAt(globalCtx.input, start) match {
+        case m if m != null && m.end > start =>
+          val matchedStr = globalCtx.input.subSequence(start, m.end).toString
           globalCtx.lastRawMatched = matchedStr
           val found = tokens(m.priority)
-          globalCtx.input = globalCtx.input.from(m.end)
+          globalCtx.advance(m.end - start)
           Step.Matched(found)
 
         case _ =>
-          val cpLen = Character.charCount(Character.codePointAt(globalCtx.input, 0))
+          val cpLen = Character.charCount(Character.codePointAt(globalCtx.input, start))
           val unexpected =
-            alpaca.LexerError[LexemeFields](globalCtx.input.subSequence(0, cpLen).toString, fieldNames, globalCtx)
+            alpaca.LexerError[LexemeFields](
+              globalCtx.input.subSequence(start, start + cpLen).toString,
+              fieldNames,
+              globalCtx,
+            )
           val handled = errorHandling(globalCtx, unexpected)
           globalCtx = handled.ctx
           handled.strategy match {
             case Strategy.SkipToNextMatch =>
               val skipped =
-                matcher.findFirst(globalCtx.input, cpLen).fold(cpLen)((firstMatching, _, _) => firstMatching)
-              val matchedStr = globalCtx.input.subSequence(0, skipped).toString
+                matcher.findFirst(globalCtx.input, start + cpLen).fold(cpLen)((next, _, _) => next - start)
+              val matchedStr = globalCtx.input.subSequence(start, start + skipped).toString
               // a handler assigns `var` fields in place, so keep the fields `unexpected` read before it
               errors += new alpaca.LexerError(matchedStr, fieldNames, unexpected.fieldValues).asInstanceOf[LexerError]
               globalCtx.lastRawMatched = matchedStr
-              globalCtx.input = globalCtx.input.from(skipped)
+              globalCtx.advance(skipped)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.SkipOne =>
               val matchedStr = unexpected.unexpected
               errors += unexpected
               globalCtx.lastRawMatched = matchedStr
-              globalCtx.input = globalCtx.input.from(cpLen)
+              globalCtx.advance(cpLen)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.Stop =>
               errors += unexpected
               stopped = true
-              globalCtx.input = ""
+              globalCtx.reset("")
               Step.Stopped
           }
       }
@@ -146,9 +149,3 @@ private object Step:
   extension [Ctx <: LexerCtx](step: Step[Ctx])
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
-
-extension (input: CharSequence)
-  private[alpaca] def from(pos: Int): CharSequence = input match
-    case ocs: OffsetCharSequence => ocs.from(pos)
-    case lfr: LazyReader => lfr.from(pos)
-    case _ => input.subSequence(pos, input.length)
