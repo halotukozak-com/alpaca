@@ -1,8 +1,8 @@
 package halotukozak
 package alpaca
 
-import language.experimental.captureChecking
-import language.experimental.separationChecking
+// capture checking is off here: scaladoc cannot render the capture set that `apply` needs on the opaque function type
+//   https://github.com/halotukozak-com/alpaca/issues/876
 
 import scala.annotation.publicInBinary
 
@@ -33,7 +33,7 @@ opaque type ErrorHandling[Ctx <: AlpacaCtx] = (Ctx, LexerError | ParserError) =>
 object ErrorHandling:
   @publicInBinary private[alpaca] def apply[Ctx <: AlpacaCtx](
     handle: (Ctx, LexerError | ParserError) => (strategy: Strategy, ctx: Ctx),
-  ): ErrorHandling[Ctx]^{handle} =
+  ): ErrorHandling[Ctx] =
     handle
 
   extension [Ctx <: AlpacaCtx](errorHandling: ErrorHandling[Ctx])
