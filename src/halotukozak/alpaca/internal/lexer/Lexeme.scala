@@ -4,9 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `BuildFrom[Array[?]^{any.rd}, String, Array[String]^]` does not conform where
-//   `lazyZip(...).map` expects it
+import language.experimental.separationChecking
 
 import halotukozak.alpaca.internal.ValidName
 
@@ -57,7 +55,7 @@ final class Lexeme[+Name <: ValidName, +Value] private[alpaca] (
     def show(any: Any): String = any match
       case _: Unit => "()"
       case other => String.valueOf(other)
-    val fields = fieldNames.lazyZip(fieldValues).map((fieldName, fieldValue) => s"$fieldName = ${show(fieldValue)}")
+    val fields = fieldNames.indices.map(i => s"${fieldNames(i)} = ${show(fieldValues(i))}")
     (Array(name, show(value), s"\"$text\"") ++ fields).mkString("Lexeme(", ", ", ")")
 
 private[alpaca] object Lexeme:
