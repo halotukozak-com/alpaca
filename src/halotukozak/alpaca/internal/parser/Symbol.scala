@@ -4,6 +4,7 @@ package internal
 package parser
 
 // capture checking is off here: `MCodec` derivation produces a type the capture checker rejects
+//   https://github.com/halotukozak-com/alpaca/issues/867
 
 import Symbol.SyntheticInfix
 import halotukozak.alpaca.internal.{Printable, Showable}

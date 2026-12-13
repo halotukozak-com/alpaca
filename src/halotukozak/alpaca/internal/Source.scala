@@ -1,6 +1,7 @@
 package halotukozak.alpaca.internal
 
 // capture checking is off here: `derives MCodec` produces a type the capture checker rejects
+//   https://github.com/halotukozak-com/alpaca/issues/867
 
 import halotukozak.mcodec.MCodec
 

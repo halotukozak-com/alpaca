@@ -5,6 +5,7 @@ package parser
 
 // capture checking is off here: `object ParserExtractors needs to extend Capability since it has fields with any in
 //   their types`
+//   https://github.com/halotukozak-com/alpaca/issues/870
 
 import halotukozak.alpaca.internal.lexer.Token
 import halotukozak.alpaca.internal.parser.ParserExtractors.*

@@ -7,6 +7,7 @@ import language.experimental.captureChecking
 
 // separation checking is off here: `private var size` is a mutable variable in a class that does not extend `Stateful`
 //   or `Mutable`
+//   https://github.com/halotukozak-com/alpaca/issues/873
 
 import java.io.{Closeable, Reader}
 import java.nio.charset.{Charset, StandardCharsets}
