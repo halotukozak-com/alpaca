@@ -2,11 +2,10 @@ package halotukozak
 package alpaca.internal
 
 import language.experimental.captureChecking
-
-// separation checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
+import language.experimental.separationChecking
 
 import java.io.{BufferedWriter, FileWriter}
-import java.nio.file.{Files, Path}
+import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 
 private[internal] object logger:
@@ -31,5 +30,6 @@ private[internal] object logger:
     ): Unit
 
   private def createWriter(path: Path, replace: Boolean): BufferedWriter =
-    if path.getParent != null then Files.createDirectories(path.getParent): Unit
+    // not `Files.createDirectories`: under scoverage the array of its empty varargs does not pass the checker
+    path.toFile.getAbsoluteFile.nn.getParentFile.nn.mkdirs(): Unit
     new BufferedWriter(new FileWriter(path.toFile, !replace))
