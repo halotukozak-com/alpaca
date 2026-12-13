@@ -8,7 +8,6 @@ package lexer
 import halotukozak.alpaca.internal.{Printable, Showable, ValidName}
 import halotukozak.alpaca.{LexerCtx, SepValue}
 import halotukozak.mcodec.MCodec
-import halotukozak.regex.{Regex, RegexParseError, RegexParser, TokenMatcher}
 
 import java.util.concurrent.atomic.AtomicInteger
 import scala.annotation.unchecked.uncheckedVariance as uv
