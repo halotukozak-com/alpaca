@@ -26,6 +26,8 @@ import scala.collection.mutable
  * @tparam Ctx the global context type
  */
 transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
+  /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
+  @publicInBinary private[alpaca] val tokens: Array[Token[?, Ctx, ?]]^{},
   onTokenMatch: (Token[?, Ctx, ?], String, Ctx) -> Ctx,
   initialCtx: () -> Ctx,
 )(using errorHandling: ErrorHandling[Ctx],
@@ -44,10 +46,6 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
 
   /** An error of a parser run on this lexer's lexemes, with their context fields: `def report(error: MyLexer.ParserError)`. */
   final type ParserError = alpaca.ParserError withFields LexemeFields
-
-  /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
-  @publicInBinary
-  private[alpaca] def tokens: IArray[Token[?, Ctx, ?]]
 
   /** Backs token selection by name (`myLexer.PLUS`); not meant to be called directly. */
   def selectDynamic(fieldName: String): Token[?, Ctx, ?]
@@ -153,3 +151,9 @@ extension (input: CharSequence)
     case ocs: OffsetCharSequence => ocs.from(pos)
     case lfr: LazyReader => lfr.from(pos)
     case _ => input.subSequence(pos, input.length)
+
+object Lexer:
+  /** Collects the tokens of a compiled lexer; built here, as an array made at the user's site would be fresh and would not conform to `^{}`. */
+  @publicInBinary
+  private[alpaca] def tokenArray[Ctx <: LexerCtx](tokens: Token[?, Ctx, ?]*): Array[Token[?, Ctx, ?]]^{} =
+    caps.freeze(tokens.toArray[Token[?, Ctx, ?]])
