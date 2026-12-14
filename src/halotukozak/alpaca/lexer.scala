@@ -269,8 +269,8 @@ object LexerCtx:
  */
 final class LexerError private[alpaca] (
   val unexpected: String,
-  private[alpaca] val fieldNames: Array[String],
-  private[alpaca] val fieldValues: Array[Any],
+  private[alpaca] val fieldNames: Array[String]^{},
+  private[alpaca] val fieldValues: Array[Any]^{},
 ) extends Selectable:
   /** The lexer context's fields, which the error carries; a lexer's own errors have them as `MyLexer.LexerError`. */
   type Fields <: AnyNamedTuple

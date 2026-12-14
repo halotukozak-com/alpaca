@@ -80,7 +80,8 @@ object ErrorHandling:
    * @tparam Ctx the parser context
    * @param handler the strategy for an error, written directly as a lambda
    */
-  inline def forParser[Ctx <: ParserCtx](
+  // `transparent` so that a user's file with capture checking sees the result as it sees the one of `forLexer`
+  transparent inline def forParser[Ctx <: ParserCtx](
     inline handler: CtxScope.Of[Ctx] ?=> ParserError => Strategy,
   ): ErrorHandling[Ctx] =
     ${ internal.parserErrorHandlingImpl[Ctx]('{ handler }) }

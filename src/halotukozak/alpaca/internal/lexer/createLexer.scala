@@ -273,7 +273,7 @@ import scala.reflect.NameTransformer
 
   (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType, types.asType).runtimeChecked match {
     case ('[refinedTpe], '[fields], '[types]) =>
-      val tokensExpr = '{ IArray[lexer.Token[?, Ctx, ?]](${ Varargs(tokens.map(_.expr)) }*) }
+      val tokensExpr = '{ Lexer.tokenArray[Ctx](${ Varargs(tokens.map(_.expr)) }*) }
       val matcherExpr = '{ TokenMatcher.fromRegexes(${ Varargs(parsed.map(p => Expr(p.regex))) }*) }
 
       '{

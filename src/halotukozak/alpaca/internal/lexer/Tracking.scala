@@ -58,7 +58,7 @@ object Tracking:
    * earlier, in `Lexer`, before this hook runs.
    */
   @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], String, Ctx) => Ctx =
+    : (Token[?, Ctx, ?], String, Ctx) -> Ctx =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
@@ -103,7 +103,7 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], String, Ctx) => Ctx = {
+  ): (Token[?, Ctx, ?], String, Ctx) -> Ctx = {
     // the update of each field, `null` for a field that isn't tracked
     val updates = new Array[Tracking[Any] | Null](fieldNames.length)
     steps.foreach(step => updates(step.index) = step.update.asInstanceOf[Tracking[Any]])

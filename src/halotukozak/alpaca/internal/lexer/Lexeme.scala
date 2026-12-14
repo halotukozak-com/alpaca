@@ -29,8 +29,8 @@ final class Lexeme[+Name <: ValidName, +Value] private[alpaca] (
   val name: Name,
   val value: Value,
   val text: String,
-  private[alpaca] val fieldNames: Array[String],
-  private[alpaca] val fieldValues: Array[Any],
+  private[alpaca] val fieldNames: Array[String]^{},
+  private[alpaca] val fieldValues: Array[Any]^{},
 ) extends Selectable:
   // Context fields are kept as two parallel arrays rather than a `Map[String, Any]`, so every token match only
   // allocates one small `Array[Any]` for the values (field names are cached per context class). Lookup is a linear
@@ -64,4 +64,9 @@ private[alpaca] object Lexeme:
    *
    * This is used internally by the parser to detect when all input has been consumed.
    */
-  private[alpaca] val EOF: Lexeme["$", String] = Lexeme("$", "", "", Array.empty, Array.empty)
+  private[alpaca] val EOF: Lexeme["$", String] = Lexeme("$", "", "", noNames, noValues)
+
+  // cast, as an empty array has nothing to write to; not `unsafeAssumePure`, whose argument scoverage lifts into a
+  // value that no longer checks
+  private def noNames: Array[String]^{} = Array.empty[String].asInstanceOf[Array[String]^{}]
+  private def noValues: Array[Any]^{} = Array.empty[Any].asInstanceOf[Array[Any]^{}]

@@ -39,6 +39,11 @@ object Tables:
    */
   inline given [Ctx <: ParserCtx]: Tables[Ctx] = ${ createTablesImpl[Ctx] }
 
+  // built here and not as a tuple in the macro's quote: with capture checking on in the user's code, the tuple's parts
+  // are fresh capabilities, which `Tables` does not allow
+  @publicInBinary private[alpaca] def of[Ctx <: ParserCtx](parseTable: RuntimeTable[Ctx], initialCtx: () => Ctx)
+    : Tables[Ctx] = (parseTable = parseTable, initialCtx = initialCtx)
+
   extension [Ctx <: ParserCtx](tables: Tables[Ctx])
     private[alpaca] def parseTable: RuntimeTable[Ctx] = tables.parseTable
     private[alpaca] def initialCtx: () => Ctx = tables.initialCtx
@@ -68,7 +73,7 @@ object Tables:
 // $COVERAGE-OFF$
 @publicInBinary private[parser] def createTablesImpl[Ctx <: ParserCtx: Type](
   using quotes: Quotes,
-): Expr[(parseTable: RuntimeTable[Ctx], initialCtx: () => Ctx)] = {
+): Expr[Tables[Ctx]] = {
   import quotes.reflect.*
   given Diagnostics = Diagnostics()
   val initialCtx = fromDefaults[Ctx]
@@ -439,10 +444,7 @@ object Tables:
 
       '{
         $referenceGivenResolutions
-        (
-          $parseTable,
-          $initialCtx,
-        )
+        Tables.of[Ctx]($parseTable, $initialCtx)
       }
   }
 }

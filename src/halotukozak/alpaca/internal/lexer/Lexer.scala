@@ -26,8 +26,8 @@ import scala.collection.mutable
  * @tparam Ctx the global context type
  */
 transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
-  onTokenMatch: (Token[?, Ctx, ?], String, Ctx) => Ctx,
-  initialCtx: () => Ctx,
+  onTokenMatch: (Token[?, Ctx, ?], String, Ctx) -> Ctx,
+  initialCtx: () -> Ctx,
 )(using errorHandling: ErrorHandling[Ctx],
 ) extends Selectable:
   /** The lexer's tokens by name, as a named tuple: what `MyLexer.NAME` selects. */
@@ -132,7 +132,13 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
   @publicInBinary
   private[alpaca] def matcher: TokenMatcher
 
-  private val fieldNames: Array[String] = initialCtx().productElementNames.toArray
+  private val fieldNames: Array[String]^{} = initialCtx().productElementNames.toArray
+
+object Lexer:
+  // not an `IArray(...)` in the macro's quote: with capture checking on in the user's code, that array is a fresh
+  // capability, which `tokens` does not allow
+  @publicInBinary private[alpaca] def tokenArray[Ctx <: LexerCtx](tokens: Token[?, Ctx, ?]*): IArray[Token[?, Ctx, ?]] =
+    IArray.from(tokens)
 
 /**
  * The outcome of one step of [[Lexer.tokenize]]: a token matched (or recovered), or a stop. Opaque over the token so
