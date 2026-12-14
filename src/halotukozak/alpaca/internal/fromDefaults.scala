@@ -18,7 +18,7 @@ private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() ->
   import quotes.reflect.*
   Expr
     .summon[Made.Of[T]]
-    .map[Expr[() -> T]](made => '{ deriveFromDefaults[T](using $made) })
+    .map(made => '{ deriveFromDefaults[T](using $made) })
     .getOrElse(
       errorAndAbort(
         show"${Printable(TypeRepr.of[T].typeSymbol.name)} should be a case class.",
@@ -39,6 +39,7 @@ inline private def collectDefaults(inline owner: String, elems: Tuple)(using ele
     case _: (head *: tail) =>
       val head = elems.head.asInstanceOf[head & MadeFieldElem]
       // the type of the default, not its value: under a user's capture checking the inlined value loses its type
+      // TODO: match the value again once https://github.com/scala/scala3/issues/27827 is fixed
       inline compiletime.erasedValue[head.Default] match
         case _: NotExists =>
           compiletime.error(

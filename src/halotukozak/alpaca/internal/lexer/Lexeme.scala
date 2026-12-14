@@ -64,9 +64,5 @@ private[alpaca] object Lexeme:
    *
    * This is used internally by the parser to detect when all input has been consumed.
    */
-  private[alpaca] val EOF: Lexeme["$", String] = Lexeme("$", "", "", noNames, noValues)
-
-  // cast, as an empty array has nothing to write to; not `unsafeAssumePure`, whose argument scoverage lifts into a
-  // value that no longer checks
-  private def noNames: Array[String]^{} = Array.empty[String].asInstanceOf[Array[String]^{}]
-  private def noValues: Array[Any]^{} = Array.empty[Any].asInstanceOf[Array[Any]^{}]
+  private[alpaca] val EOF: Lexeme["$", String] =
+    Lexeme("$", "", "", caps.freeze(Array.empty[String]), caps.freeze(Array.empty[Any]))
