@@ -134,12 +134,6 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
 
   private val fieldNames: Array[String]^{} = initialCtx().productElementNames.toArray
 
-object Lexer:
-  // not an `IArray(...)` in the macro's quote: with capture checking on in the user's code, that array is a fresh
-  // capability, which `tokens` does not allow
-  @publicInBinary private[alpaca] def tokenArray[Ctx <: LexerCtx](tokens: Token[?, Ctx, ?]*): IArray[Token[?, Ctx, ?]] =
-    IArray.from(tokens)
-
 /**
  * The outcome of one step of [[Lexer.tokenize]]: a token matched (or recovered), or a stop. Opaque over the token so
  * that a step allocates nothing; the matched text is the context's `lastRawMatched`.

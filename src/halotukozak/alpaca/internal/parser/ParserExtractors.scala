@@ -164,22 +164,22 @@ private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes, D
             (
               production = Production.Empty(synthetic),
               source = source,
-              action = '{ emptyRepeatedStep },
+              action = '{ emptyRepeatedAction },
             ),
             (
               production = Production.NonEmpty(synthetic, NEL(nonEmpty)),
               source = source,
-              action = '{ reverseStep },
+              action = '{ reverseAction },
             ),
             (
               production = Production.NonEmpty(nonEmpty, NEL(element)),
               source = source,
-              action = '{ headStep },
+              action = '{ headAction },
             ),
             (
               production = Production.NonEmpty(nonEmpty, NEL(nonEmpty, separator, element)),
               source = source,
-              action = '{ separatedByStep },
+              action = '{ separatedByAction },
             ),
           ),
         )
@@ -197,11 +197,11 @@ private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes, D
         symbol = synthetic,
         binding = (bind = bind, adapt = identity),
         others = List(
-          (production = Production.Empty(synthetic), source = source, action = '{ noneStep }),
+          (production = Production.Empty(synthetic), source = source, action = '{ noneAction }),
           (
             production = Production.NonEmpty(synthetic, NEL(symbol)),
             source = source,
-            action = '{ someStep },
+            action = '{ someAction },
           ),
         ),
       )
@@ -213,11 +213,11 @@ private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes, D
         symbol = synthetic,
         binding = (bind = bind, adapt = v => '{ $v.asInstanceOf[List[?]].reverse }),
         others = List(
-          (production = Production.Empty(synthetic), source = source, action = '{ emptyRepeatedStep }),
+          (production = Production.Empty(synthetic), source = source, action = '{ emptyRepeatedAction }),
           (
             production = Production.NonEmpty(synthetic, NEL(synthetic, symbol)),
             source = source,
-            action = '{ repeatedStep },
+            action = '{ repeatedAction },
           ),
         ),
       )
@@ -235,32 +235,22 @@ private object ParserExtractors:
     final val SeparatedBy = "SeparatedBy"
     final val AsInstanceOf = "$asInstanceOf$"
 
-  // the bodies are inline, and spliced as such: this file has no capture checking, so a user's file with it takes each
-  // of the `val`s for a capability, while a lambda built in that file captures nothing
-  transparent inline def repeatedStep = (_: ParserCtx, args: RevertedArray[Any]) =>
+  val repeatedAction: Action[ParserCtx] = (_, args) =>
     val RevertedArray(newElem, currList: List[?]) = args.runtimeChecked
     newElem :: currList
 
-  transparent inline def headStep = (_: ParserCtx, args: RevertedArray[Any]) => List(args.head)
+  val headAction: Action[ParserCtx] = (_, args) => List(args.head)
 
-  transparent inline def reverseStep = (_: ParserCtx, args: RevertedArray[Any]) =>
+  val reverseAction: Action[ParserCtx] = (_, args) =>
     val RevertedArray(reversed: List[?]) = args.runtimeChecked
     reversed.reverse
 
-  transparent inline def separatedByStep = (_: ParserCtx, args: RevertedArray[Any]) =>
+  val separatedByAction: Action[ParserCtx] = (_, args) =>
     val RevertedArray(newElem, separator, currList: List[?]) = args.runtimeChecked
     newElem :: separator :: currList
 
-  transparent inline def emptyRepeatedStep = (_: ParserCtx, _: RevertedArray[Any]) => Nil
+  val emptyRepeatedAction: Action[ParserCtx] = (_, _) => Nil
 
-  transparent inline def someStep = (_: ParserCtx, args: RevertedArray[Any]) => Some(args.head)
+  val someAction: Action[ParserCtx] = (_, args) => Some(args.head)
 
-  transparent inline def noneStep = (_: ParserCtx, _: RevertedArray[Any]) => None
-
-  val repeatedAction: Action[ParserCtx] = repeatedStep
-  val headAction: Action[ParserCtx] = headStep
-  val reverseAction: Action[ParserCtx] = reverseStep
-  val separatedByAction: Action[ParserCtx] = separatedByStep
-  val emptyRepeatedAction: Action[ParserCtx] = emptyRepeatedStep
-  val someAction: Action[ParserCtx] = someStep
-  val noneAction: Action[ParserCtx] = noneStep
+  val noneAction: Action[ParserCtx] = (_, _) => None

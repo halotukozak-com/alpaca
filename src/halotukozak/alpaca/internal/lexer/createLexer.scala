@@ -273,7 +273,11 @@ import scala.reflect.NameTransformer
 
   (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType, types.asType).runtimeChecked match {
     case ('[refinedTpe], '[fields], '[types]) =>
-      val tokensExpr = '{ Lexer.tokenArray[Ctx](${ Varargs(tokens.map(_.expr)) }*) }
+      // a fresh array is not allowed as `tokens` under the user's separation checking; the cast drops the freshness, and
+      // nothing but the lexer holds the array
+      val tokensExpr = '{
+        IArray[lexer.Token[?, Ctx, ?]](${ Varargs(tokens.map(_.expr)) }*).asInstanceOf[IArray[lexer.Token[?, Ctx, ?]]]
+      }
       val matcherExpr = '{ TokenMatcher.fromRegexes(${ Varargs(parsed.map(p => Expr(p.regex))) }*) }
 
       '{
