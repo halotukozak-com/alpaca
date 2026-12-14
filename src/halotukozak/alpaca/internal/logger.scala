@@ -31,5 +31,6 @@ private[internal] object logger:
 
   private def createWriter(path: Path, replace: Boolean): BufferedWriter =
     // not `Files.createDirectories`: under scoverage the array of its empty varargs does not pass the checker
+    // TODO: call it again once https://github.com/scala/scala3/issues/27819 is fixed
     path.toFile.getAbsoluteFile.nn.getParentFile.nn.mkdirs(): Unit
     new BufferedWriter(new FileWriter(path.toFile, !replace))
