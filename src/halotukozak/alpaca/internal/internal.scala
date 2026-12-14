@@ -89,6 +89,7 @@ private[internal] val dropInlined: (quotes: Quotes) ?-> PartialFunction[quotes.r
  */
 private[internal] given [K <: Tuple, V <: Tuple: ToExpr] => ToExpr[NamedTuple[K, V]]:
   // a cast, not `x.toTuple`: the capture checker does not see that the inlined opaque proxy is a `V`
+  // TODO: call `x.toTuple` again on Scala 3.10, https://github.com/halotukozak-com/alpaca/issues/878
   def apply(x: NamedTuple[K, V])(using Quotes): Expr[NamedTuple[K, V]] = Expr(x.asInstanceOf[V])
 
 /**
