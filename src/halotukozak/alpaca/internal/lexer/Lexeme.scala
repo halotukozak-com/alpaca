@@ -55,6 +55,8 @@ final class Lexeme[+Name <: ValidName, +Value] private[alpaca] (
     def show(any: Any): String = any match
       case _: Unit => "()"
       case other => String.valueOf(other)
+    // not `fieldNames.lazyZip(fieldValues)`: under separation checking `lazyZip` on an array does not compile
+    // TODO: use it again once https://github.com/scala/scala3/issues/27820 is fixed
     val fields = fieldNames.indices.map(i => s"${fieldNames(i)} = ${show(fieldValues(i))}")
     (Array(name, show(value), s"\"$text\"") ++ fields).mkString("Lexeme(", ", ", ")")
 
