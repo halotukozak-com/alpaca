@@ -1,7 +1,8 @@
 package halotukozak
 package alpaca.internal
 
-// capture checking is off here: capability `fresh` leaks out of the quoted `map` into the outer capture set
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.commons.containsOnly
 
@@ -17,7 +18,7 @@ private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() =>
   import quotes.reflect.*
   Expr
     .summon[Made.Of[T]]
-    .map(made => '{ deriveFromDefaults[T](using $made) })
+    .map[Expr[() => T]](made => '{ deriveFromDefaults[T](using $made) })
     .getOrElse(
       errorAndAbort(
         show"${Printable(TypeRepr.of[T].typeSymbol.name)} should be a case class.",

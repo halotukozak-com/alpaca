@@ -7,6 +7,7 @@ import language.experimental.captureChecking
 
 // separation checking is off here: `private var offset` is a mutable variable in a class that does not extend
 //   `Stateful` or `Mutable`
+//   https://github.com/halotukozak-com/alpaca/issues/873
 
 /**
  * A mutable CharSequence wrapper that makes text advancement O(1).

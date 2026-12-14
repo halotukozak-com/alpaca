@@ -2,8 +2,8 @@ package halotukozak
 package alpaca
 package internal
 
-// capture checking is off here: a lambda converted to `Showable[U]` captures `this` and `f`, but `Showable` is expected
-//   to be pure
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.commons.*
 import halotukozak.made.*
@@ -21,7 +21,7 @@ import scala.quoted.*
  *
  * @tparam T the type to show
  */
-private[alpaca] trait Showable[-T]:
+private[alpaca] trait Showable[-T] extends caps.Pure:
   /**
    * Extension method to convert a value to its string representation.
    *
@@ -29,7 +29,7 @@ private[alpaca] trait Showable[-T]:
    */
   extension (t: T) def show: Shown
 
-  def transform[U](f: U => T): Showable[U] = u => f(u).show
+  def transform[U](f: U -> T): Showable[U] = u => f(u).show
 
 /** String interpolator for values that have Showable instances. */
 extension (sc: StringContext) @publicInBinary private[alpaca] def show(args: Shown*): Shown = sc.s(args*)

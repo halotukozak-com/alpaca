@@ -1,8 +1,8 @@
 package halotukozak
 package alpaca
 
-// capture checking is off here: the `handle` function type does not conform to the context function type the strategy
-//   requires
+// capture checking is off here: scaladoc cannot render the capture set that `apply` needs on the opaque function type
+//   https://github.com/halotukozak-com/alpaca/issues/876
 
 import scala.annotation.publicInBinary
 

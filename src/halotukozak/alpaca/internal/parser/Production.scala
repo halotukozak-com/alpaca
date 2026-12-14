@@ -4,6 +4,7 @@ package internal
 package parser
 
 // capture checking is off here: `MCodec` derivation produces a type the capture checker rejects
+//   https://github.com/halotukozak-com/alpaca/issues/867
 
 import halotukozak.alpaca.internal.{DebugSettings, NEL, Printable, Showable}
 import halotukozak.mcodec.MCodec

@@ -5,6 +5,7 @@ package lexer
 
 // capture checking is off here: `name is a pure type, it makes no sense to add a capture set to it`, and a refinement
 //   type that does not conform
+//   https://github.com/halotukozak-com/alpaca/issues/868
 
 import halotukozak.alpaca.Token as TokenDef
 import halotukozak.regex.{Regex, Subset, TokenMatcher}

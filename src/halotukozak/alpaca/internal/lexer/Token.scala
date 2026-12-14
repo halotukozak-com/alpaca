@@ -4,6 +4,7 @@ package internal
 package lexer
 
 // capture checking is off here: `MCodec` derivation produces a type the capture checker rejects
+//   https://github.com/halotukozak-com/alpaca/issues/867, https://github.com/halotukozak-com/alpaca/issues/870
 
 import halotukozak.alpaca.internal.{Printable, Showable, ValidName}
 import halotukozak.alpaca.{LexerCtx, SepValue}

@@ -5,6 +5,7 @@ package parser
 
 // capture checking is off here: the compiler crashes in the capture checker (`scala.MatchError: NoType` in
 //   `Recheck.recheckTypeApply`)
+//   https://github.com/halotukozak-com/alpaca/issues/869
 
 import halotukozak.alpaca.internal.parser.ParseAction.*
 import halotukozak.mcodec.MCodec

@@ -3,6 +3,7 @@ package alpaca.internal
 
 // capture checking is off here: `MCodec.derived` produces a type the capture checker rejects (`Found: (x1 : ((Boolean
 //   *: ...`)
+//   https://github.com/halotukozak-com/alpaca/issues/867
 
 import java.nio.file.{Files, Path}
 

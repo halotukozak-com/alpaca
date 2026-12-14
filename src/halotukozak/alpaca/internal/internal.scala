@@ -1,7 +1,8 @@
 package halotukozak
 package alpaca.internal
 
-// capture checking is off here: `dropInlined` is not included in the capture set of the pattern that uses it
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.mcodec.MCodec
 
@@ -64,7 +65,7 @@ private[internal] def createLambda[F: Type](
   Lambda(
     Symbol.spliceOwner,
     MethodType(params.zipWithIndex.map((_, i) => show"$$arg$i"))(_ => params, _ => r),
-    (sym, args) => rhsFn.applyOrElse((sym, args), raiseShouldNeverBeCalled[Tree](_)),
+    (sym, args) => rhsFn.applyOrElse((sym, args), raiseShouldNeverBeCalled[Tree](_: Any)),
   ).asExprOf[F]
 }
 
@@ -73,7 +74,7 @@ private[internal] def createLambda[F: Type](
  * `underlying`, which would also replace the user's local definitions with their right-hand sides: `count += 1` on a
  * local `var` would assign its initial value.
  */
-private[internal] val dropInlined: (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Term, quotes.reflect.Term] =
+private[internal] val dropInlined: (quotes: Quotes) ?-> PartialFunction[quotes.reflect.Term, quotes.reflect.Term] =
   import quotes.reflect.*
   {
     case Inlined(_, Nil, expansion) => dropInlined(expansion)
@@ -87,7 +88,9 @@ private[internal] val dropInlined: (quotes: Quotes) ?=> PartialFunction[quotes.r
  * by converting them to regular tuples.
  */
 private[internal] given [K <: Tuple, V <: Tuple: ToExpr] => ToExpr[NamedTuple[K, V]]:
-  def apply(x: NamedTuple[K, V])(using Quotes): Expr[NamedTuple[K, V]] = Expr(x.toTuple)
+  // a cast, not `x.toTuple`: the capture checker does not see that the inlined opaque proxy is a `V`
+  // TODO: call `x.toTuple` again on Scala 3.10, https://github.com/halotukozak-com/alpaca/issues/878
+  def apply(x: NamedTuple[K, V])(using Quotes): Expr[NamedTuple[K, V]] = Expr(x.asInstanceOf[V])
 
 /**
  * ToExpr instance for nullable types.

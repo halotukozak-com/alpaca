@@ -4,6 +4,7 @@ package internal
 package parser
 
 // capture checking is off here: `tables.parseTable` does not conform to `RuntimeTable[Ctx]` under capture checking
+//   https://github.com/halotukozak-com/alpaca/issues/868
 
 import halotukozak.alpaca.internal.Csv.toCsv
 import halotukozak.alpaca.internal.lexer.Token
