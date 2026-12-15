@@ -59,15 +59,3 @@ opaque type ResolutionScope[ParserType <: internal.parser.Parser[?]] = Unit
 object ResolutionScope:
   private[alpaca] def refl[ParserType <: internal.parser.Parser[?]]: ResolutionScope[ParserType] = ()
 
-/**
- * Evidence that code runs inside a parser definition, where `rule` and named productions are available. Every
- * [[Parser]] provides one; its `Ctx` member is the parser context type, which the productions of a `rule` bind as
- * their [[ProductionScope]].
- */
-@implicitNotFound("`rule` and named productions can only be used inside a parser definition")
-opaque type ParserScope <: { type Ctx <: ParserCtx } = AnyRef & { type Ctx <: ParserCtx }
-object ParserScope:
-  /** The scope of a parser whose context type is `Ctx0`. */
-  type Of[Ctx0 <: ParserCtx] = ParserScope { type Ctx = Ctx0 }
-
-  private[alpaca] def refl[Ctx <: ParserCtx]: Of[Ctx] = null.asInstanceOf[Of[Ctx]]

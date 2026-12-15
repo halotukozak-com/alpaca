@@ -5,14 +5,14 @@ package parser
 
 // capture checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
 
-import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, Result, Rule}
+import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
 import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, ValidName, *}
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
 import halotukozak.commons.Maybe
 
 import scala.NamedTuple.AnyNamedTuple
-import scala.annotation.{publicInBinary, tailrec}
+import scala.annotation.{publicInBinary, tailrec, unused}
 import scala.collection.mutable
 import scala.quoted.*
 
@@ -38,7 +38,34 @@ abstract class Parser[Ctx <: ParserCtx](
    */
   val root: Rule[?]
 
-  protected final given ParserScope.Of[Ctx] = ParserScope.refl
+  /** A grammar rule producing a `Value`; a member of every parser, so it needs no import. */
+  final type Rule[Value] = halotukozak.alpaca.Rule[Value]
+
+  /**
+   * Creates a grammar rule from one or more productions, each a partial function from a pattern of symbols to the
+   * rule's value:
+   * {{{
+   * val Expr: Rule[Int] = rule(
+   *   { case (Expr(a), CalcLexer.PLUS(_), CalcLexer.NUMBER(b)) => a + b.value },
+   *   { case CalcLexer.NUMBER(n) => n.value },
+   * )
+   * }}}
+   *
+   * This is compile-time only; the parser's macro reads the call, which evaluates to nothing.
+   */
+  protected inline def rule[Value](
+    @unused inline productions: (ProductionScope.Of[Ctx] ?=> ProductionDefinition[Value])*,
+  ): Rule[Value] =
+    null.asInstanceOf[Rule[Value]]
+
+  extension (name: String)
+    /**
+     * Names a production, so conflict resolution can refer to it as `production.<name>`:
+     * {{{
+     * "plus" { case (Expr(a), CalcLexer.PLUS(_), Expr(b)) => a + b }
+     * }}}
+     */
+    protected inline def apply[Value](production: ProductionDefinition[Value]): production.type = production
 
   /**
    * Parses a list of lexemes using the defined grammar.
@@ -151,10 +178,8 @@ abstract class Parser[Ctx <: ParserCtx](
   val extractName: PartialFunction[Term, Seq[String]] =
     case RuleCall(productions) =>
       productions.flatMap:
-        case dropInlined(Lambda(_ :: Nil, dropInlined(named))) =>
-          named.asExpr match
-            case '{ ($name: ValidName).apply($_ : ProductionDefinition[?])(using $_) } => name.value
-            case _ => None
+        case dropInlined(Lambda(_ :: Nil, dropInlined(NamedProductionCall((name, _))))) =>
+          name.asExprOf[String].value
         case _ => None
 
   val fields = rules

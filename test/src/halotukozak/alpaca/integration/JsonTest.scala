@@ -3,7 +3,7 @@ package alpaca
 package integration
 
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, rule, withLazyReader, Rule, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, Rule, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 final class JsonTest extends AnyFunSuite:

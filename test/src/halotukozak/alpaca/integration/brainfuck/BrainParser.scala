@@ -3,7 +3,7 @@ package alpaca
 package integration.brainfuck
 
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{rule, ParserCtx, Rule}
+import halotukozak.alpaca.{ParserCtx, Rule}
 
 import scala.collection.mutable
 
