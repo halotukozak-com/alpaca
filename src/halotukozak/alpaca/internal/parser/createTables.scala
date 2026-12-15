@@ -117,10 +117,14 @@ object Tables:
           // the production with its name, if it is named
           def extractProductionName(production: Term): (Tree, ValidName | Null) = production match
             case NamedProductionCall((name, named)) =>
-              named -> name.asExprOf[String].value.fold[ValidName | Null] {
-                error(show"A production name must be a string literal, as in `\"plus\" { case ... }`", name.pos)
-                null
-              }(_.asInstanceOf[ValidName])
+              named ->
+                name
+                  .asExprOf[String]
+                  .value
+                  .fold[ValidName | Null] {
+                    error(show"A production name must be a string literal, as in `\"plus\" { case ... }`", name.pos)
+                    null
+                  }(_.asInstanceOf[ValidName])
             case _ => production -> null
 
           cases.iterator

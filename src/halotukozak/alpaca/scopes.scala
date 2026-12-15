@@ -58,4 +58,3 @@ object ProductionScope:
 opaque type ResolutionScope[ParserType <: internal.parser.Parser[?]] = Unit
 object ResolutionScope:
   private[alpaca] def refl[ParserType <: internal.parser.Parser[?]]: ResolutionScope[ParserType] = ()
-

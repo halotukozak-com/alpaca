@@ -6,7 +6,7 @@ package parser
 // capture checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
 
 import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
-import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, ValidName, *}
+import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
 import halotukozak.commons.Maybe
@@ -53,7 +53,7 @@ abstract class Parser[Ctx <: ParserCtx](
    *
    * This is compile-time only; the parser's macro reads the call, which evaluates to nothing.
    */
-  protected inline def rule[Value](
+  inline protected def rule[Value](
     @unused inline productions: (ProductionScope.Of[Ctx] ?=> ProductionDefinition[Value])*,
   ): Rule[Value] =
     null.asInstanceOf[Rule[Value]]
@@ -65,7 +65,7 @@ abstract class Parser[Ctx <: ParserCtx](
      * "plus" { case (Expr(a), CalcLexer.PLUS(_), Expr(b)) => a + b }
      * }}}
      */
-    protected inline def apply[Value](production: ProductionDefinition[Value]): production.type = production
+    inline protected def apply[Value](production: ProductionDefinition[Value]): production.type = production
 
   /**
    * Parses a list of lexemes using the defined grammar.
