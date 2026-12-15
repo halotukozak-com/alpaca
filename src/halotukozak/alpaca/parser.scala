@@ -6,7 +6,7 @@ package alpaca
 
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.{Lexeme, Token}
-import halotukozak.alpaca.internal.parser.{Production as _, *}
+import halotukozak.alpaca.internal.parser.productionImpl
 
 import scala.NamedTuple.AnyNamedTuple
 import scala.annotation.{compileTimeOnly, unused}
