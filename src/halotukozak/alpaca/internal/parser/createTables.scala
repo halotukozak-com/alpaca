@@ -373,10 +373,12 @@ object Tables:
           if production == null then null else ConflictKey.Reduction(production)
         case '{ $_ : Token[name, ?, ?] } => ConflictKey.Shift(Printable(ValidName.from[name]))
 
-      // `before` and `after` are extensions in the companions of `Production` and `Token`
-      def isResolutionMethod(method: Symbol, name: String) =
-        method.name == name && (method.owner.fullName == "halotukozak.alpaca.Production$package$.Production$" ||
-          method.owner.fullName == "halotukozak.alpaca.internal.lexer.Token$")
+      // `before` and `after` are defined twice: in the companions of `Production` and of `Token`
+      def resolutionMethods(name: String): Set[Symbol] =
+        Set(TypeRepr.of[alpaca.Production.type], TypeRepr.of[Token.type]).flatMap(_.termSymbol.declaredMethod(name))
+
+      val afterMethods = resolutionMethods("after")
+      val beforeMethods = resolutionMethods("before")
 
       def keyOf(term: Term) = extractKey(term.asExprOf[alpaca.Production | Token[?, ?, ?]])
 
@@ -393,11 +395,11 @@ object Tables:
           // with an invalid side is skipped
           .flatMap:
             case Apply(Apply(TypeApply(Apply(method, receiver :: Nil), _), Typed(Repeated(others, _), _) :: Nil), _)
-                if isResolutionMethod(method.symbol, "after") =>
+                if afterMethods(method.symbol) =>
               val afterKey = keyOf(receiver)
               others.map(before => (keyOf(before), afterKey, Source(before.pos)))
             case Apply(Apply(TypeApply(Apply(method, receiver :: Nil), _), Typed(Repeated(others, _), _) :: Nil), _)
-                if isResolutionMethod(method.symbol, "before") =>
+                if beforeMethods(method.symbol) =>
               val beforeKey = keyOf(receiver)
               others.map(after => (beforeKey, keyOf(after), Source(after.pos)))
             case other =>
