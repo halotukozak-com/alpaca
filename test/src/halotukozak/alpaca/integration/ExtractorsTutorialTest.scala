@@ -4,7 +4,7 @@ package integration
 
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, resolutions, Resolutions, Rule, Token}
+import halotukozak.alpaca.{lexer, resolutions, Resolutions, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 /** Validates the extractors tutorial patterns compile and run correctly. */

@@ -60,7 +60,9 @@ private[internal] val NamedProductionCall
 
 private def parserMethod(name: String)(using quotes: Quotes): quotes.reflect.Symbol =
   import quotes.reflect.*
-  TypeRepr.of[Parser[?]].typeSymbol.declaredMethod(name).head
+  TypeRepr.of[Parser[?]].typeSymbol.declaredMethod(name) match
+    case List(method) => method
+    case other => throw IllegalStateException(s"Parser must declare exactly one `$name`, found ${other.size}")
 
 /** A production with where it is defined and the action it runs on reduction. */
 private[parser] type ProductionWithAction[Ctx <: ParserCtx] = (

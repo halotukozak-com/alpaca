@@ -3,7 +3,7 @@ package alpaca
 package integration
 
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, Rule, Token}
+import halotukozak.alpaca.{lexer, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 /** Validates the json-parser tutorial code compiles and runs correctly. */

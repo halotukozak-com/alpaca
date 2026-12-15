@@ -2,7 +2,7 @@ package halotukozak
 package alpaca
 
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, ParserCtx, Rule, Token}
+import halotukozak.alpaca.{lexer, ParserCtx, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 import java.lang.management.ManagementFactory
