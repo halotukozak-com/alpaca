@@ -41,13 +41,29 @@ private[parser] val DefinitionRhs
  */
 private[internal] val RuleCall: (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Term, List[quotes.reflect.Term]] = {
   import quotes.reflect.*
-  val rule = Symbol.requiredMethod("halotukozak.alpaca.rule")
+  val rule = parserMethod("rule")
 
   {
-    case Apply(TypeApply(Apply(fn, _ :: Nil), _), Typed(Repeated(productions, _), _) :: Nil) if fn.symbol == rule =>
-      productions
+    case Apply(TypeApply(fn, _), Typed(Repeated(productions, _), _) :: Nil) if fn.symbol == rule => productions
   }
 }
+
+/** Matches a named production, `"name" { case ... }`, with the name and the production it names. */
+private[internal] val NamedProductionCall
+  : (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Term, (quotes.reflect.Term, quotes.reflect.Term)] = {
+  import quotes.reflect.*
+  val named = parserMethod("apply")
+
+  {
+    case Apply(TypeApply(Apply(fn, name :: Nil), _), production :: Nil) if fn.symbol == named => (name, production)
+  }
+}
+
+private def parserMethod(name: String)(using quotes: Quotes): quotes.reflect.Symbol =
+  import quotes.reflect.*
+  TypeRepr.of[Parser[?]].typeSymbol.declaredMethod(name) match
+    case List(method) => method
+    case other => throw IllegalStateException(s"Parser must declare exactly one `$name`, found ${other.size}")
 
 /** A production with where it is defined and the action it runs on reduction. */
 private[parser] type ProductionWithAction[Ctx <: ParserCtx] = (

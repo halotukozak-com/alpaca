@@ -63,7 +63,7 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
    * @return the lexemes and the final lexer context, or the errors if any input did not match; with a recovering
    *         strategy the lexemes collected despite the errors are the failure's `recovered` value
    */
-  final def tokenize(input: CharSequence): Result[Ctx, List[Lexeme], LexerError] = {
+  final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = {
     var globalCtx = initialCtx()
     globalCtx.input = input match
       case reader: LazyReader => reader
