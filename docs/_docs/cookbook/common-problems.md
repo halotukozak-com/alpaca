@@ -204,7 +204,7 @@ object CalcParser extends Parser:
   val root: Rule[Int] = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS), // reduce 1 + 2 first: + is left-associative
 )
 ```

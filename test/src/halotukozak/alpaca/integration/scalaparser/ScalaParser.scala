@@ -737,7 +737,7 @@ object ScalaParser extends Parser:
 // `X.before(Y)` means "reduce X before shifting Y" (X binds tighter).
 // =========================================================
 
-given Resolutions[ScalaParser.type] = resolutions(
+given Resolutions[ScalaParser.type] = Resolutions(
   // Select '.' and Apply '(' bind tightest
   production.plus.after(ScalaLexer.`\\.`, ScalaLexer.`\\(`),
   production.minus.after(ScalaLexer.`\\.`, ScalaLexer.`\\(`),

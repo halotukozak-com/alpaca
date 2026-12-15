@@ -131,7 +131,7 @@ object CalcParser extends Parser:
   val root: Rule[Double] = rule:
     case Expr(v) => v
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
   production.plus.after(CalcLexer.TIMES, CalcLexer.DIVIDE),
   production.minus.before(CalcLexer.PLUS, CalcLexer.MINUS),

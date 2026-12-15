@@ -68,7 +68,7 @@ object CalcParser extends Parser:
     case Expr(e) => e
 ```
 
-No `resolutions` needed — the grammar itself is unambiguous.
+No `Resolutions` needed — the grammar itself is unambiguous.
 
 ## Approach 2: Flat Grammar + Conflict Resolution
 
@@ -89,7 +89,7 @@ object CalcParser extends Parser:
   val root: Rule[Double] = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.times.before(CalcLexer.TIMES, CalcLexer.DIVIDE),
   production.div.before(CalcLexer.TIMES, CalcLexer.DIVIDE),
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
@@ -193,7 +193,7 @@ object ExtendedParser extends Parser:
     // ... other operations
   )
 
-given Resolutions[ExtendedParser.type] = resolutions(
+given Resolutions[ExtendedParser.type] = Resolutions(
   // * and / bind tighter than + and -
   production.mul.before(ExtendedLexer.`*`, ExtendedLexer.`/`),
   production.div.before(ExtendedLexer.`*`, ExtendedLexer.`/`),
@@ -244,7 +244,7 @@ object CmpParser extends Parser:
     { case CmpLexer.NUM(n) => n.value },
   )
 
-given Resolutions[CmpParser.type] = resolutions(
+given Resolutions[CmpParser.type] = Resolutions(
   production.mul.before(CmpLexer.`*`),
   production.add.after(CmpLexer.`*`),
   production.add.before(CmpLexer.`+`),

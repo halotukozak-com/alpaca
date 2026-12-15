@@ -39,7 +39,7 @@ final class ProductionNameLiteralTest extends AnyFunSuite with Matchers with Lon
         { case NameLiteralLexer.NUM(n) => n.value },
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
-    given Resolutions[DollarNameParser.type] = resolutions(
+    given Resolutions[DollarNameParser.type] = Resolutions(
       production.$minus.before(NameLiteralLexer.MINUS, NameLiteralLexer.PLUS),
       production.a$u0020b.before(NameLiteralLexer.MINUS, NameLiteralLexer.PLUS),
     )
@@ -55,7 +55,7 @@ final class ProductionNameLiteralTest extends AnyFunSuite with Matchers with Lon
         { case NameLiteralLexer.NUM(n) => n.value },
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
-    given Resolutions[SymbolNameParser.type] = resolutions(
+    given Resolutions[SymbolNameParser.type] = Resolutions(
       production.`-`.before(NameLiteralLexer.MINUS, NameLiteralLexer.PLUS),
       production.`a b`.before(NameLiteralLexer.MINUS, NameLiteralLexer.PLUS),
     )
@@ -71,7 +71,7 @@ final class ProductionNameLiteralTest extends AnyFunSuite with Matchers with Lon
         { case NameLiteralLexer.NUM(n) => n.value },
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
-    given Resolutions[SameEncodingParser.type] = resolutions(
+    given Resolutions[SameEncodingParser.type] = Resolutions(
       production.`-`.before(NameLiteralLexer.MINUS, NameLiteralLexer.PLUS),
     )
     """).loneElement

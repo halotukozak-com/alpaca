@@ -29,7 +29,7 @@ final class ProductionOtherParserRuleTest extends AnyFunSuite with Matchers with
         { case OtherRuleLexer.NUM(n) => n.value },
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
-    given Resolutions[SameRuleNameParser.type] = resolutions(
+    given Resolutions[SameRuleNameParser.type] = Resolutions(
       Production(SameRuleNameParser.Expr, OtherRuleLexer.PLUS, OtherRuleParser.Expr).before(OtherRuleLexer.PLUS),
     )
     """).loneElement
@@ -48,7 +48,7 @@ final class ProductionOtherParserRuleTest extends AnyFunSuite with Matchers with
         { case OtherRuleLexer.NUM(n) => n.value },
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
-    given Resolutions[OwnRuleParser.type] = resolutions(
+    given Resolutions[OwnRuleParser.type] = Resolutions(
       Production(OwnRuleParser.Expr, OtherRuleLexer.PLUS, OwnRuleParser.Expr).before(OtherRuleLexer.PLUS),
     )
     """))
@@ -63,7 +63,7 @@ final class ProductionOtherParserRuleTest extends AnyFunSuite with Matchers with
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
     val someRule: Rule[Int] = AliasedRuleParser.Expr
-    given Resolutions[AliasedRuleParser.type] = resolutions(
+    given Resolutions[AliasedRuleParser.type] = Resolutions(
       Production(someRule, OtherRuleLexer.PLUS, AliasedRuleParser.Expr).before(OtherRuleLexer.PLUS),
     )
     """).loneElement
@@ -83,7 +83,7 @@ final class ProductionOtherParserRuleTest extends AnyFunSuite with Matchers with
       )
       val root: Rule[Int] = rule { case Expr(e) => e }
     val someRule: Rule[Int] = TwoForeignRulesParser.Expr
-    given Resolutions[TwoForeignRulesParser.type] = resolutions(
+    given Resolutions[TwoForeignRulesParser.type] = Resolutions(
       Production(someRule, OtherRuleLexer.PLUS, OtherRuleParser.Expr).before(OtherRuleLexer.PLUS),
     )
     """).map(_.message) shouldBe List(

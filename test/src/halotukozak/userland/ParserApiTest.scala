@@ -61,7 +61,7 @@ final class ParserApiTest extends AnyFunSuite with Matchers:
     val root = rule:
       case Statement(stmt) => stmt
 
-  given Resolutions[CalcApiParser.type] = resolutions(
+  given Resolutions[CalcApiParser.type] = Resolutions(
     Production(CalcLexer.MINUS, CalcApiParser.Expr)
       .before(CalcLexer.DIVIDE, CalcLexer.TIMES, CalcLexer.PLUS, CalcLexer.MINUS),
     Production(CalcApiParser.Expr, CalcLexer.DIVIDE, CalcApiParser.Expr)

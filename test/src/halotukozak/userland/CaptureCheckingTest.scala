@@ -44,7 +44,7 @@ private object CheckedParser extends Parser[CheckedParserCtx]:
     { case (CheckedLexer.AT(_), CheckedLexer.NUM.Option(number)) => number.size },
   )
 
-  given Resolutions[CheckedParser.type] = resolutions[CheckedParser.type](
+  given Resolutions[CheckedParser.type] = Resolutions[CheckedParser.type](
     production.plus.before(CheckedLexer.PLUS),
     production.plus.after(CheckedLexer.TIMES),
     production.times.before(CheckedLexer.TIMES, CheckedLexer.PLUS),

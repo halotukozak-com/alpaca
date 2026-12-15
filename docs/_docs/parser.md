@@ -148,7 +148,7 @@ object FunctionDefParser extends Parser[BrainParserCtx]:
 
 ### Named Productions with Special Characters
 
-Production names can contain hyphens, dots, spaces, or any other character that is not a valid Scala identifier. Access them with backtick quoting in `resolutions`:
+Production names can contain hyphens, dots, spaces, or any other character that is not a valid Scala identifier. Access them with backtick quoting in `Resolutions`:
 
 ```scala sc-hidden sc-name:named-prod-lexer
 import halotukozak.alpaca.*
@@ -174,7 +174,7 @@ object MyParser extends Parser:
     { case MyLexer.NUM(n) => n.value },
   )
 
-given Resolutions[MyParser.type] = resolutions(
+given Resolutions[MyParser.type] = Resolutions(
   production.`left-add`.before(MyLexer.PLUS, MyLexer.SHL, MyLexer.THEN),
   production.`shift.left`.before(MyLexer.PLUS, MyLexer.SHL, MyLexer.THEN),
   production.`if then`.before(MyLexer.PLUS, MyLexer.SHL, MyLexer.THEN),
@@ -332,7 +332,7 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS),  // left-associative
 )
 ```
