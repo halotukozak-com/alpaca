@@ -60,7 +60,7 @@ private[internal] val NamedProductionCall
 
 private def parserMethod(name: String)(using quotes: Quotes): quotes.reflect.Symbol =
   import quotes.reflect.*
-  Symbol.requiredClass("halotukozak.alpaca.internal.parser.Parser").declaredMethod(name).head
+  TypeRepr.of[Parser[?]].typeSymbol.declaredMethod(name).head
 
 /** A production with where it is defined and the action it runs on reduction. */
 private[parser] type ProductionWithAction[Ctx <: ParserCtx] = (
