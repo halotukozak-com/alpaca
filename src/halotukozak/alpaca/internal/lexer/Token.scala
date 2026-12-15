@@ -7,7 +7,7 @@ package lexer
 //   https://github.com/halotukozak-com/alpaca/issues/867, https://github.com/halotukozak-com/alpaca/issues/870
 
 import halotukozak.alpaca.internal.{Printable, Showable, ValidName}
-import halotukozak.alpaca.{LexerCtx, SepValue}
+import halotukozak.alpaca.{ConflictResolution, LexerCtx, Production, ResolutionScope, SepValue}
 import halotukozak.mcodec.MCodec
 import halotukozak.regex.{Regex, RegexParseError, RegexParser, TokenMatcher}
 
@@ -149,6 +149,22 @@ private[lexer] object TokenInfo:
         onRead = _ => throw UnsupportedOperationException("TokenInfo's export codec is write-only"),
       )
 // $COVERAGE-ON$
+object Token:
+
+  extension (@unused inline first: Token[?, ?, ?])
+
+    /** Resolves the conflicts between this token and each of `others` in favour of `others`; see [[Production.after]]. */
+    inline infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused inline others: (Production | Token[?, ?, ?])*,
+    ): ConflictResolution =
+      null.asInstanceOf[ConflictResolution]
+
+    /** Resolves the conflicts between this token and each of `others` in favour of this one; see [[Production.before]]. */
+    inline infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused inline others: (Production | Token[?, ?, ?])*,
+    ): ConflictResolution =
+      null.asInstanceOf[ConflictResolution]
+
 /**
  * Base trait for all token types.
  *
