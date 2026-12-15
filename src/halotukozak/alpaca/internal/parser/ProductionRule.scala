@@ -26,7 +26,7 @@ import scala.annotation.publicInBinary
  *
  * @tparam Ctx the parser context type
  */
-private[parser] type Action[-Ctx <: ParserCtx] = (Ctx, RevertedArray[Any]) -> Any
+private[parser] type Action[-Ctx <: ParserCtx] = (Ctx, RevertedArray[Any]) => Any
 
 /**
  * What an action that assigns context fields returns: its `value`, and the context the parse goes on with. Only
