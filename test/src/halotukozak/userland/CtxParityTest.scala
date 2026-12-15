@@ -51,8 +51,8 @@ final class CtxParityTest extends AnyFunSuite with Matchers:
   }
 
   test("each run starts from the initial context") {
-    lexed("a a a").ctx
-    lexed("a a a").ctx shouldBe LexerParityCtx(count = 3, total = 3)
-    parsed("a a a").ctx
-    parsed("a a a").ctx shouldBe ParserParityCtx(count = 3, total = 3)
+    lexed("a a a").ctx shouldBe lexed("a a a").ctx
+    parsed("a a a").ctx shouldBe parsed("a a a").ctx
+    lexed("a").ctx shouldBe LexerParityCtx(count = 1, total = 1)
+    parsed("a").ctx shouldBe ParserParityCtx(count = 1, total = 1)
   }
