@@ -19,7 +19,7 @@ opaque type Production = Null
 
 object Production:
 
-  extension (@unused inline first: Production)
+  extension (@unused inline first: Production) {
 
     /**
      * Resolves the conflicts between this production or token and each of `others` in favour of `others`: the
@@ -51,6 +51,7 @@ object Production:
       @unused inline others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
+  }
 
   /**
    * Creates a production reference from symbols.

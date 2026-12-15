@@ -119,7 +119,8 @@ import scala.reflect.NameTransformer
             case other =>
               raiseShouldNeverBeCalled(other.toTuple)
 
-        case '{ type name <: ValidName; alpaca.Token[name]($value: String)(using $_) } if value.asTerm.symbol == tree.symbol =>
+        case '{ type name <: ValidName; alpaca.Token[name]($value: String)(using $_) }
+            if value.asTerm.symbol == tree.symbol =>
           compileNameAndPattern[name](tree).map:
             case ('[type name <: ValidName; name], tokenInfo, regex) =>
               (

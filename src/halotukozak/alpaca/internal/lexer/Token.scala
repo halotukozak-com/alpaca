@@ -151,7 +151,7 @@ private[lexer] object TokenInfo:
 // $COVERAGE-ON$
 object Token:
 
-  extension (@unused inline first: Token[?, ?, ?])
+  extension (@unused inline first: Token[?, ?, ?]) {
 
     /** Resolves the conflicts between this token and each of `others` in favour of `others`; see [[Production.after]]. */
     inline infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
@@ -164,6 +164,7 @@ object Token:
       @unused inline others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
+}
 
 /**
  * Base trait for all token types.
