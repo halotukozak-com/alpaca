@@ -2,12 +2,9 @@ package halotukozak
 package alpaca.internal
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
-// separation checking is off here: `private var reported` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
-
-import halotukozak.commons.raise.Raise
+import halotukozak.commons.raise.{accumulating, Accumulating, Ior}
 
 import scala.quoted.*
 
@@ -17,26 +14,30 @@ import scala.quoted.*
 private[internal] final class Diagnostic(val quotes: Quotes)(val message: Shown, val position: quotes.reflect.Position)
 
 /**
- * Reports the compile errors of a macro expansion, and remembers whether it has reported any, e.g. to skip side
- * effects, such as the grammar export, that need a valid definition. Create one per expansion, as a `given` for
- * [[error]] and [[errorAndAbort]].
- *
- * As a [[Raise]] it reports at once: `raise` reports the error and aborts the expansion, `recover` reports it and goes
- * on with the value.
+ * The errors a macro expansion has reported so far. It is the scope [[reporting]] opens, as a `given` for [[error]]
+ * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
+ * export, that need a valid definition.
  */
-private[internal] final class Diagnostics extends Raise[Diagnostic]:
-  private var reported = false
+private[internal] type Diagnostics = Accumulating[Vector[Diagnostic]]
 
-  def hasErrors: Boolean = reported
+/**
+ * Runs one macro expansion, collecting what [[error]] and [[errorAndAbort]] report and reporting it at the end, in
+ * the order it was met. When the expansion was aborted, by [[errorAndAbort]] or [[abortOnErrors]], it is aborted here
+ * too, once the errors are reported.
+ */
+private[internal] def reporting[A](block: Diagnostics ?=> A): A =
+  accumulating[Vector[Diagnostic], A](block) match
+    case Ior.Right(value) => value
+    case Ior.Both(errors, value) =>
+      report(errors)
+      value
+    case Ior.Left(errors) =>
+      report(errors)
+      throw new scala.quoted.runtime.StopMacroExpansion
 
-  def raise(e: Diagnostic): Nothing =
-    reported = true
-    e.quotes.reflect.report.errorAndAbort(withLocation(using e.quotes)(e.message, e.position), e.position)
-
-  override def recover[A](e: Diagnostic, value: A): A =
-    reported = true
+private def report(errors: Vector[Diagnostic]): Unit =
+  errors.foreach: e =>
     e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
-    value
 
 /**
  * Reports a compile error at `pos` and gives the [[Default]] value of `T`, e.g. `None` to skip what is reported.
@@ -45,7 +46,7 @@ private[internal] final class Diagnostics extends Raise[Diagnostic]:
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
-  summon[Diagnostics].recover(Diagnostic(quotes)(message, pos), summon[Default[T]]())
+  summon[Diagnostics].recover(Vector(Diagnostic(quotes)(message, pos)), summon[Default[T]]())
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
@@ -57,17 +58,17 @@ private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Show
  * land on the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, pos: quotes.reflect.Position): Nothing =
-  summon[Diagnostics].raise(Diagnostic(quotes)(message, pos))
+  summon[Diagnostics].raise(Vector(Diagnostic(quotes)(message, pos)))
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, source: Source): Nothing =
   val (located, pos) = locate(message, source)
   errorAndAbort(located, pos)
 
 /**
- * Aborts the macro expansion if any error has been reported, without reporting another one: each error is already at
- * its own position.
+ * Aborts the macro expansion if any error has been reported, without reporting another one: each error is reported
+ * at its own position.
  */
 private[internal] def abortOnErrors()(using Diagnostics): Unit =
-  if summon[Diagnostics].hasErrors then throw new scala.quoted.runtime.StopMacroExpansion
+  summon[Diagnostics].abortOnErrors()
 
 /**
  * Reports at `source` when it's in the macro expansion's file; otherwise, since its position can't be rebuilt there,

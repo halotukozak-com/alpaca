@@ -164,9 +164,8 @@ abstract class Parser[Ctx <: ParserCtx](
   }
 
 // $COVERAGE-OFF$
-@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] = {
+@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] = reporting {
   import quotes.reflect.*
-  given Diagnostics = Diagnostics()
   val rules = TypeRepr
     .of[P]
     .typeSymbol
