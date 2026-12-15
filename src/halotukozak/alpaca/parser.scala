@@ -259,7 +259,7 @@ object ParserError:
   /** The type of [[EndOfInput]], for matching on the elements of [[ParserError.expected]]. */
   type EndOfInput = EndOfInput.type
 
-  extension [Ctx, Value](result: Result[Ctx, Value, ParserError])
+  extension [Ctx, Value](result: Result[Ctx, ParserError, Value])
     /** The value; throws the errors as a [[ParserException]] if parsing failed. */
     def getOrThrow: Value = result match
       case Result.Success(_, value) => value
@@ -358,7 +358,7 @@ extension [Ctx <: ParserCtx](parser: Parser[Ctx]) {
    */
   inline def parse[LexemeFields <: AnyNamedTuple](lexemes: List[Lexeme[?, ?] withFields LexemeFields]): Result[
     Ctx,
-    parser.root.type match { case Rule[result] => result },
     ParserError withFields LexemeFields,
+    parser.root.type match { case Rule[result] => result },
   ] = parser.parseResult(lexemes)
 }

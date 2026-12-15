@@ -302,7 +302,7 @@ object LexerError:
   /** An error carrying the fields of the lexer context `Ctx`, as an [[ErrorHandling]] for `Ctx` is given it. */
   type Of[Ctx] = LexerError withFields NamedTuple.From[Ctx]
 
-  extension [Ctx, Value](result: Result[Ctx, Value, LexerError])
+  extension [Ctx, Value](result: Result[Ctx, LexerError, Value])
     /** The value; throws the errors as a [[LexerException]] if any input did not match a token. */
     def getOrThrow: Value = result match
       case Result.Success(_, value) => value

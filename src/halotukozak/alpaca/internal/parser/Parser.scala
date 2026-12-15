@@ -55,7 +55,7 @@ abstract class Parser[Ctx <: ParserCtx](
    */
   @publicInBinary private[alpaca] def parseResult[R, LexemeFields <: AnyNamedTuple](
     lexemes: List[Lexeme[?, ?] withFields LexemeFields],
-  ): Result[Ctx, R, ParserError withFields LexemeFields] = {
+  ): Result[Ctx, ParserError withFields LexemeFields, R] = {
     enum Node:
       case Result(value: Any)
       case Token(lexeme: Lexeme[?, ?])

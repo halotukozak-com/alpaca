@@ -12,7 +12,7 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
     case "\\*" => Token["*"]
     case value @ "[1-9][0-9]*" => Token["Num"](value.toInt)
 
-  extension [A](result: Result[?, A, ParserError { type Fields = CalcLexer.LexemeFields }])
+  extension [A](result: Result[?, ParserError { type Fields = CalcLexer.LexemeFields }, A])
     private def failure: (recovered: Option[A], errors: List[ParserError { type Fields = CalcLexer.LexemeFields }]) =
       result match
         case Result.Failure(_, recovered, errors) => (recovered, errors)

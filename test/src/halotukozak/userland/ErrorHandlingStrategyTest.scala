@@ -6,7 +6,7 @@ import org.scalatest.matchers.should.Matchers
 
 final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
-  extension [Ctx, Lex, Error](result: Result[Ctx, List[Lex], Error])
+  extension [Ctx, Lex, Error](result: Result[Ctx, Error, List[Lex]])
     private def failure: (recovered: Option[List[Lex]], errors: List[Error]) = result match
       case Result.Failure(_, recovered, errors) => (recovered, errors)
       case Result.Success(_, _) => fail("expected a failure")

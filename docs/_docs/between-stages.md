@@ -83,6 +83,25 @@ require(lexed.ctx.squareBrackets == 0, "Mismatched brackets")
 val ast = BrainParser.parse(lexemes).getOrThrow
 ```
 
+## Running Both Stages in One Scope
+
+`getOrThrow` turns the errors of a stage into an exception. To keep them as values instead, run the stages in a `Raise` scope from `commons` and write `!!` where you would write `getOrThrow`: it gives the value of a `Result`, or raises the errors to the scope.
+
+```scala sc-compile-with:otm-brainfuck
+import halotukozak.commons.raise.*
+
+def compile(input: String)(using Raise[::[LexerError] | ::[ParserError]]): BrainAST =
+  val lexemes = BrainLexer.tokenize(input).!!
+  BrainParser.parse(lexemes).!!
+
+val ok = either(compile("[>+<-]"))   // Right(Root(...))
+val bad = either(compile("[>+<-"))   // Left(...): the errors of the first stage that failed
+```
+
+The error type of the scope is a union of the stages' error types, so each `!!` raises its own and the first one ends the run. A stage that is not a `Result` joins in the same way: `Option(x).toRight("too big").!!` raises a `String` into a scope that accepts one.
+
+A `Result.Failure` that carries a recovered value (see [Error Recovery](lexer-error-recovery.md)) raises its errors with `!!` too. Inside an `accumulating` scope it notes the errors and goes on with the recovered value instead, so one run reports the errors of every stage.
+
 ## The Post-Match Update
 
 After every match, the lexer advances the tracked fields (such as `line` and `column`), applies the rule body's context changes, and records the lexeme. [The Post-Match Update](lexer-context.md#the-post-match-update) in Lexer Context explains the order and how to track fields of your own. There is no hook to override: anything that only makes sense once the whole input is consumed belongs in a check on the final `ctx`, as above.
