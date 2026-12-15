@@ -4,10 +4,9 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
-// separation checking is off here: `private var offset` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
+import scala.caps.Mutable
 
 /**
  * A mutable CharSequence wrapper that makes text advancement O(1).
@@ -23,7 +22,7 @@ import language.experimental.captureChecking
 private[alpaca] final class OffsetCharSequence(
   private val underlying: CharSequence,
   private var offset: Int = 0,
-) extends CharSequence:
+) extends CharSequence, Mutable:
 
   def length: Int = underlying.length - offset
 
@@ -41,7 +40,7 @@ private[alpaca] final class OffsetCharSequence(
    * @param count number of characters to skip
    * @return this instance (for fluent use)
    */
-  def from(count: Int): OffsetCharSequence =
+  update def from(count: Int): OffsetCharSequence =
     offset += count
     this
 
