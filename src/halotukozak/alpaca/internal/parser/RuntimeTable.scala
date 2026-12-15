@@ -28,7 +28,7 @@ private[parser] sealed trait RuntimeAction[-Ctx <: ParserCtx] extends Any
  * @tparam Ctx the parser context type
  */
 final class RuntimeTable[Ctx <: ParserCtx] @publicInBinary private[parser] (
-  rows: Array[Map[Symbol, RuntimeAction[Ctx]]],
+  rows: Array[Map[Symbol, RuntimeAction[Ctx]]]^{},
 ):
   import RuntimeAction.*
 

@@ -439,10 +439,10 @@ object Tables:
 
       '{
         $referenceGivenResolutions
-        (
-          $parseTable,
-          $initialCtx,
-        )
+        // bound first: inlined right into the tuple, it does not pass the user's separation checking
+        // TODO: inline it into the tuple on Scala 3.10, https://github.com/halotukozak-com/alpaca/issues/878
+        val init = $initialCtx
+        (parseTable = $parseTable, initialCtx = init)
       }
   }
 }

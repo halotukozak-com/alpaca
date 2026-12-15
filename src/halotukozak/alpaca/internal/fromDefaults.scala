@@ -14,11 +14,11 @@ import scala.quoted.*
 
 /** The factory of `T` built from its fields' default values, for a macro to splice in. */
 // $COVERAGE-OFF$
-private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() => T] =
+private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() -> T] =
   import quotes.reflect.*
   Expr
     .summon[Made.Of[T]]
-    .map[Expr[() => T]](made => '{ deriveFromDefaults[T](using $made) })
+    .map(made => '{ deriveFromDefaults[T](using $made) })
     .getOrElse(
       errorAndAbort(
         show"${Printable(TypeRepr.of[T].typeSymbol.name)} should be a case class.",
@@ -26,7 +26,7 @@ private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() =>
       ),
     )
 
-@publicInBinary inline private def deriveFromDefaults[T: Made.Of as m]: () => T = inline m match
+@publicInBinary inline private def deriveFromDefaults[T: Made.Of as m]: () -> T = inline m match
   case m: Made.ProductOf[T] =>
     () => m.fromTuple(collectDefaults(constValue[m.Label], m.elems).asInstanceOf[m.ElemTypes])
   case _ =>
@@ -38,12 +38,14 @@ inline private def collectDefaults(inline owner: String, elems: Tuple)(using ele
     case EmptyTuple => EmptyTuple
     case _: (head *: tail) =>
       val head = elems.head.asInstanceOf[head & MadeFieldElem]
-      inline head.default match
+      // the type of the default, not its value: under a user's capture checking the inlined value loses its type
+      // TODO: match the value again once https://github.com/scala/scala3/issues/27827 is fixed
+      inline compiletime.erasedValue[head.Default] match
         case _: NotExists =>
           compiletime.error(
             "Field `" + constValue[MadeElem.ExtractLabel[head]] + "` of " + owner +
               " has no default value. Every field of a lexer or parser context needs one, so that the initial context can be built.",
           )
-        case default =>
-          default *: collectDefaults(owner, elems.tail.asInstanceOf[tail & Tuple.Tail[elems.type]])
+        case _ =>
+          (head.default: Any) *: collectDefaults(owner, elems.tail.asInstanceOf[tail & Tuple.Tail[elems.type]])
 // $COVERAGE-ON$

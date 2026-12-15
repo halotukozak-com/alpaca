@@ -273,19 +273,16 @@ import scala.reflect.NameTransformer
 
   (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType, types.asType).runtimeChecked match {
     case ('[refinedTpe], '[fields], '[types]) =>
-      val tokensExpr = '{ IArray[lexer.Token[?, Ctx, ?]](${ Varargs(tokens.map(_.expr)) }*) }
+      val tokensExpr = '{ Lexer.tokenArray[Ctx](${ Varargs(tokens.map(_.expr)) }*) }
       val matcherExpr = '{ TokenMatcher.fromRegexes(${ Varargs(parsed.map(p => Expr(p.regex))) }*) }
 
       '{
         {
           // built before the lexer, as a constructor argument can't refer to the lexer being built
           val tokenMatch = Tracking.materialize[Ctx](using $mirror)
-          new Lexer[Ctx](tokenMatch, $initialCtx)(using $errorHandling):
-            @publicInBinary
-            override private[alpaca] val tokens: IArray[lexer.Token[?, Ctx, ?]] = $tokensExpr
-
+          new Lexer[Ctx]($tokensExpr, tokenMatch, $initialCtx)(using $errorHandling):
             override def selectDynamic(name: String): lexer.Token[?, Ctx, ?] =
-              tokens(${ tokenIndexImpl('{ name }) })
+              this.tokens(${ tokenIndexImpl('{ name }) })
 
             @publicInBinary
             override private[alpaca] val matcher: TokenMatcher = $matcherExpr

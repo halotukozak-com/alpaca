@@ -44,7 +44,7 @@ export alpaca.internal.lexer.{Column, LazyReader, Lexeme, Lexer, Line, Tracking}
 transparent inline def lexer[Ctx <: LexerCtx](
   using Ctx withDefault LexerCtx.Default,
 )(
-  inline rules: LexerScope.Of[Ctx] ?=> LexerDefinition[Ctx],
+  inline rules: LexerScope.Of[Ctx] ?-> LexerDefinition[Ctx],
 )(using errorHandling: ErrorHandling[Ctx],
 ): Lexer[Ctx] =
   ${ createLexerImpl[Ctx]('{ rules }, '{ errorHandling }) }
@@ -269,9 +269,10 @@ object LexerCtx:
  */
 final class LexerError private[alpaca] (
   val unexpected: String,
-  private[alpaca] val fieldNames: Array[String],
-  private[alpaca] val fieldValues: Array[Any],
-) extends Selectable:
+  private[alpaca] val fieldNames: Array[String]^{},
+  private[alpaca] val fieldValues: Array[Any]^{},
+) extends Selectable,
+    caps.Pure:
   /** The lexer context's fields, which the error carries; a lexer's own errors have them as `MyLexer.LexerError`. */
   type Fields <: AnyNamedTuple
 

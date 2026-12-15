@@ -80,7 +80,9 @@ object ErrorHandling:
    * @tparam Ctx the parser context
    * @param handler the strategy for an error, written directly as a lambda
    */
-  inline def forParser[Ctx <: ParserCtx](
+  // `transparent`, as otherwise a user's file with capture checking does not see the result as an `ErrorHandling`
+  // TODO: drop it once https://github.com/scala/scala3/issues/27828 is fixed
+  transparent inline def forParser[Ctx <: ParserCtx](
     inline handler: CtxScope.Of[Ctx] ?=> ParserError => Strategy,
   ): ErrorHandling[Ctx] =
     ${ internal.parserErrorHandlingImpl[Ctx]('{ handler }) }
