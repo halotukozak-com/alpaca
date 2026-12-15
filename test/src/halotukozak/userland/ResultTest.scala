@@ -8,8 +8,8 @@ final class ResultTest extends AnyFunSuite with Matchers:
 
   private final case class MyError(code: Int)
 
-  private val success: Result[String, Int, MyError] = Result.Success("ctx", 1)
-  private val failure: Result[String, Int, MyError] = Result.Failure("ctx", Some(1), ::(MyError(1), List(MyError(2))))
+  private val success: Result[String, MyError, Int] = Result.Success("ctx", 1)
+  private val failure: Result[String, MyError, Int] = Result.Failure("ctx", Some(1), ::(MyError(1), List(MyError(2))))
 
   test("a success gives its value") {
     success.ctx shouldBe "ctx"
