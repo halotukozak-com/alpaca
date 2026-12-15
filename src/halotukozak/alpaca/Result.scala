@@ -4,6 +4,9 @@ package alpaca
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.Unlift
+import java.util.NoSuchElementException
+
 /**
  * The outcome of tokenizing or parsing: the value, or the errors met on the way.
  *
@@ -20,11 +23,14 @@ import language.experimental.separationChecking
  * For Alpaca's own error types, `getOrThrow` returns the value or throws the errors as an exception
  * ([[LexerException]] for [[LexerError]]s, [[ParserException]] for [[ParserError]]s).
  *
+ * `Result` is an [[halotukozak.commons.Unlift]], so `!!` inside a `Raise` scope gives the value or raises the errors, and
+ * inside `accumulating` a [[Result.Failure]] that has a recovered value notes the errors and goes on with it.
+ *
  * @tparam Ctx   the lexer or parser context type
- * @tparam Value the value: the lexemes for `tokenize`, the root rule's result for `parse`
  * @tparam Err   the error type: [[LexerError]] for `tokenize`, [[ParserError]] for `parse`
+ * @tparam Value the value: the lexemes for `tokenize`, the root rule's result for `parse`; last, as `Unlift` asks
  */
-enum Result[+Ctx, +Value, +Err]:
+enum Result[+Ctx, +Err, +Value]:
   /** The context as it was when the run ended. */
   def ctx: Ctx
 
@@ -47,3 +53,24 @@ enum Result[+Ctx, +Value, +Err]:
   def toEither: Either[::[Err], Value] = this match
     case Success(_, value) => Right(value)
     case Failure(_, _, errors) => Left(errors)
+
+object Result:
+  given unlift: [Ctx, Err] => Unlift[[Value] =>> Result[Ctx, Err, Value]]:
+    type Error = ::[Err]
+
+    def hasValue[A](elem: Result[Ctx, Err, A]): Boolean = elem match
+      case Success(_, _) => true
+      case Failure(_, recovered, _) => recovered.isDefined
+
+    def hasError[A](elem: Result[Ctx, Err, A]): Boolean = elem match
+      case Success(_, _) => false
+      case Failure(_, _, _) => true
+
+    def value[A](elem: Result[Ctx, Err, A]): A = elem match
+      case Success(_, value) => value
+      case Failure(_, Some(value), _) => value
+      case Failure(_, None, _) => throw NoSuchElementException("value on a Failure without a recovered value")
+
+    def error[A](elem: Result[Ctx, Err, A]): ::[Err] = elem match
+      case Failure(_, _, errors) => errors
+      case Success(_, _) => throw NoSuchElementException("error on a Success")

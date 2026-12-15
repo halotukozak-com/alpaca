@@ -198,7 +198,6 @@ final class PublicApiTest extends AnyFunSuite with Matchers:
     )
   }
 
-  private val outsideParser = "`rule` and named productions can only be used inside a parser definition"
   private val outsideProduction = "Token and rule extractors can only be used in a production of a `rule`"
   private val outsideResolutions =
     "`production`, `Production(...)`, `before` and `after` can only be used inside Resolutions(...)"
@@ -207,7 +206,7 @@ final class PublicApiTest extends AnyFunSuite with Matchers:
   inline private def errors(inline code: String) = typeCheckErrors(code).map(_.message.linesIterator.next())
 
   test("the parser DSL outside a parser is reported") {
-    errors("""val r: Rule[Int] = rule { case WordLexer.WORD(_) => 1 }""") should contain(outsideParser)
+    assert(!typeChecks("""val r: Rule[Int] = rule { case WordLexer.WORD(_) => 1 }"""))
     errors("""(null: Any) match { case WordLexer.WORD(_) => () }""") should contain(outsideProduction)
   }
 

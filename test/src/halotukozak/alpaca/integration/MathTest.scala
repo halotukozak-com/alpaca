@@ -2,7 +2,7 @@ package halotukozak
 package alpaca
 package integration
 
-import halotukozak.alpaca.{lexer, rule, withLazyReader, Resolutions, Rule, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, Resolutions, Token}
 import halotukozak.alpaca.internal.parser.Parser
 import org.scalatest.funsuite.AnyFunSuite
 
