@@ -32,7 +32,7 @@ type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
  *
  * @tparam ParserType the parser's singleton type
  */
-opaque type Resolutions[ParserType <: parser.Parser[?]] = Set[ConflictResolution]
+opaque type Resolutions[ParserType <: parser.Parser[?]] = Null
 
 object Resolutions:
 
@@ -46,7 +46,7 @@ object Resolutions:
   inline def apply[ParserType <: parser.Parser[?]](
     @unused inline elements: (ResolutionScope[ParserType] ?=> ConflictResolution)*,
   ): Resolutions[ParserType] =
-    null.asInstanceOf[Resolutions[ParserType]]
+    null
 
 /**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
