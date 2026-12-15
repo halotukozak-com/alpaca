@@ -1,7 +1,7 @@
 package halotukozak.userland
 
 // no wildcard import: `rule`, `Rule` and named productions come from the `Parser` the object extends
-import halotukozak.alpaca.{before, lexer, parse, production, resolutions, Parser, ParserCtx, Resolutions, Result, Token}
+import halotukozak.alpaca.{before, lexer, parse, production, Parser, ParserCtx, Resolutions, Result, Token}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -18,7 +18,7 @@ object MembersParser extends Parser:
   val root: Rule[Int] = rule:
     case Expr(e) => e
 
-  given Resolutions[MembersParser.type] = resolutions(
+  given Resolutions[MembersParser.type] = Resolutions(
     production.minus.before(MembersLexer.MINUS),
   )
 

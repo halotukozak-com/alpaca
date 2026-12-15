@@ -7,7 +7,7 @@ The BrainFuck grammar from [Getting Started](getting-started.md) has no conflict
 <details>
 <summary>Under the hood: compile-time resolution</summary>
 
-When you define a `given Resolutions[MyParser.type] = resolutions(...)`, the Alpaca macro incorporates your precedence declarations into the LALR(1) parse table at compile time. Conflicts (shift/reduce, reduce/reduce) and cycles in the resolution rules are detected and reported as compile errors. At runtime, the resolved table executes deterministically.
+When you define a `given Resolutions[MyParser.type] = Resolutions(...)`, the Alpaca macro incorporates your precedence declarations into the LALR(1) parse table at compile time. Conflicts (shift/reduce, reduce/reduce) and cycles in the resolution rules are detected and reported as compile errors. At runtime, the resolved table executes deterministically.
 
 </details>
 
@@ -21,7 +21,7 @@ Both are detected at compile time. They do not manifest as runtime errors.
 
 ## Where resolutions Live
 
-`Resolutions` is a type class, keyed by the parser type: `Resolutions[ParserType <: Parser[?]]`. You provide an instance with `given Resolutions[MyParser.type] = resolutions(...)`, and Alpaca picks it up via implicit search when it builds `MyParser`'s parse table.
+`Resolutions` is a type class, keyed by the parser type: `Resolutions[ParserType <: Parser[?]]`. You provide an instance with `given Resolutions[MyParser.type] = Resolutions(...)`, and Alpaca picks it up via implicit search when it builds `MyParser`'s parse table.
 
 The parse table is built when the parser object is compiled, so the `given` has to be visible there. Declare it next to the parser object -- after it, as the examples on this page do, or before it:
 
@@ -43,14 +43,14 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS),
 )
 ```
 
 It can also go inside the parser object. There, a `given` that uses `production.name` must be the last member, after every rule; declared any earlier, it reports "Define resolutions as the last field of the parser." A `given` that refers to productions only with [`Production(symbols*)`](#the-productionsymbols-selector) can go anywhere in the object.
 
-`production.name` inside `resolutions(...)` refers to productions by name without qualification, wherever the `given` is declared -- it is resolved by the inferred parser type `ParserType`, not by textual scope. Rules passed to `Production(symbols*)` are ordinary Scala references, so outside the parser object they must be qualified with its name (see [The Production(symbols*) Selector](#the-productionsymbols-selector)).
+`production.name` inside `Resolutions(...)` refers to productions by name without qualification, wherever the `given` is declared -- it is resolved by the inferred parser type `ParserType`, not by textual scope. Rules passed to `Production(symbols*)` are ordinary Scala references, so outside the parser object they must be qualified with its name (see [The Production(symbols*) Selector](#the-productionsymbols-selector)).
 
 ## Reading the Error Messages
 
@@ -86,14 +86,14 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS),
 )
 ```
 
 ## Naming Productions
 
-To reference a production in `resolutions`, name it with a string literal placed before the `{ case ... }` block. Each name may be used only once in a parser, across all its rules; a second production with the same name is a compile error even if neither is referenced:
+To reference a production in `Resolutions`, name it with a string literal placed before the `{ case ... }` block. Each name may be used only once in a parser, across all its rules; a second production with the same name is a compile error even if neither is referenced:
 
 ```scala sc-hidden sc-name:cr-plusminus-lexer
 import halotukozak.alpaca.*
@@ -115,13 +115,13 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
   production.minus.before(CalcLexer.PLUS, CalcLexer.MINUS),
 )
 ```
 
-The name must be a string literal placed immediately before the brace; a name held in a variable is a compile error. Not all productions need names -- only those you reference in `resolutions`. Referencing an undefined name, such as `production.typo`, is a compile error: _"value typo is not a member of ..."_.
+The name must be a string literal placed immediately before the brace; a name held in a variable is a compile error. Not all productions need names -- only those you reference in `Resolutions`. Referencing an undefined name, such as `production.typo`, is a compile error: _"value typo is not a member of ..."_.
 
 ## The before/after DSL
 
@@ -158,7 +158,7 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   // + and - are left-associative and have equal precedence
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
   production.minus.before(CalcLexer.PLUS, CalcLexer.MINUS),
@@ -192,7 +192,7 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
   P(CalcParser.Expr, CalcLexer.MINUS, CalcParser.Expr).before(CalcLexer.PLUS, CalcLexer.MINUS),
 )
@@ -200,7 +200,7 @@ given Resolutions[CalcParser.type] = resolutions(
 
 The non-terminals must be rules of the parser being resolved: a rule of another parser is a compile error, even when this parser has a rule of the same name. Tokens can come from any lexer.
 
-Both `production.name` and `Production(symbols*)` can coexist in one `resolutions(...)` call. Both give a `Production`, the type `before` and `after` take; `production` itself is a `ProductionSelector`. You can name these types but not construct them.
+Both `production.name` and `Production(symbols*)` can coexist in one `Resolutions(...)` call. Both give a `Production`, the type `before` and `after` take; `production` itself is a `ProductionSelector`. You can name these types but not construct them.
 
 ## Token-Side Resolution
 
@@ -224,7 +224,7 @@ object UnaryParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[UnaryParser.type] = resolutions(
+given Resolutions[UnaryParser.type] = Resolutions(
   UnaryLexer.exp.before(production.pow),   // right-associative: 2^3^2 == 2^(3^2)
 )
 ```
@@ -244,7 +244,7 @@ object CalcParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS),  // reduce first -> left grouping
 )
 ```
@@ -269,7 +269,7 @@ object AssignParser extends Parser:
   val root = rule:
     case Expr(e) => e
 
-given Resolutions[AssignParser.type] = resolutions(
+given Resolutions[AssignParser.type] = Resolutions(
   production.assign.after(AssignLexer.ASSIGN), // shift first -> right grouping
 )
 ```

@@ -38,7 +38,7 @@ final class ProductionNameDuplicatesTest extends AnyFunSuite with Matchers with 
         { case DuplicateNameLexer.NUM(n) => n.value },
       )
     given Resolutions[ReferencedDuplicateParser.type] =
-      resolutions(production.op.before(DuplicateNameLexer.PLUS, DuplicateNameLexer.TIMES))
+      Resolutions(production.op.before(DuplicateNameLexer.PLUS, DuplicateNameLexer.TIMES))
     """).loneElement.message shouldBe
       "Production name 'op' is already used by root -> root PLUS root (op); give each production its own name\n(at line 5: case (root(a), DuplicateNameLexer.TIMES(_), root(b)) => a * b)"
   }

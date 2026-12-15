@@ -353,8 +353,8 @@ object Tables:
 
           def unsupported(pos: Position): Nothing = errorAndAbort(
             show"""Cannot read the conflict resolutions of $parserName.
-                  |Define them directly with a call to `resolutions`, e.g.:
-                  |  given Resolutions[$parserName.type] = resolutions(...)""".trimMargin,
+                  |Define them directly with a call to `Resolutions`, e.g.:
+                  |  given Resolutions[$parserName.type] = Resolutions(...)""".trimMargin,
             pos,
           )
 
@@ -363,7 +363,7 @@ object Tables:
             case definition => unsupported(definition.pos)
 
           rhs.asExprOf[Resolutions[p]] match
-            case '{ resolutions[`p`](${ Varargs(resolutionExprs) }*) } => resolutionExprs
+            case '{ Resolutions[`p`](${ Varargs(resolutionExprs) }*) } => resolutionExprs
             case _ => unsupported(rhs.pos)
       }
 

@@ -72,7 +72,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       "object TabCycleParser extends Parser[CalcContext]:\n" +
         "  val A = rule(\"A\" { case TabLexer.Num(lexem) => lexem.value })\n" + "  val B = rule:\n" +
         "    case TabLexer.`\t`(_) => 0\n" + "  val root = rule:\n" + "    case A(a) => a\n" + "\n" +
-        "given Resolutions[TabCycleParser.type] = resolutions(\n" + "  production.A.before(TabLexer.`\t`),\n" +
+        "given Resolutions[TabCycleParser.type] = Resolutions(\n" + "  production.A.before(TabLexer.`\t`),\n" +
         "  TabLexer.`\t`.before(P(TabLexer.`\t`)),\n" + "  P(TabLexer.`\t`).before(production.A),\n" + ")\n",
     ).loneElement.message should include("""A -> Num (A) before "\t" before B -> \t before A -> Num (A)""")
   }
@@ -185,7 +185,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case A(a) => a 
 
-    given Resolutions[CycleParser.type] = resolutions(
+    given Resolutions[CycleParser.type] = Resolutions(
         production.A.before(CalcLexer.`+`),
         CalcLexer.`+`.before(P(CalcLexer.`+`)),
         P(CalcLexer.`+`).before(production.A),
@@ -203,7 +203,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
     cycle.column shouldBe 32
   }
 
-  test("resolutions not defined by a direct `resolutions` call are reported at the given, not ignored") {
+  test("resolutions not defined by a direct `Resolutions` call are reported at the given, not ignored") {
     val alias: scala.compiletime.testing.Error = typeCheckErrors("""
     object AliasParser extends Parser[CalcContext]:
       val Expr: Rule[Int] = rule(
@@ -213,7 +213,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Expr(e) => e
 
-    val myResolutions = resolutions[AliasParser.type](P(AliasParser.Expr, CalcLexer.`+`, AliasParser.Expr).before(CalcLexer.`+`))
+    val myResolutions = Resolutions[AliasParser.type](P(AliasParser.Expr, CalcLexer.`+`, AliasParser.Expr).before(CalcLexer.`+`))
     given Resolutions[AliasParser.type] = myResolutions
     """).loneElement
     alias.message should include("Cannot read the conflict resolutions of AliasParser.")
@@ -231,7 +231,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
 
     given Resolutions[BlockParser.type] = {
       val unused = 1
-      resolutions(P(BlockParser.Expr, CalcLexer.`+`, BlockParser.Expr).before(CalcLexer.`+`))
+      Resolutions(P(BlockParser.Expr, CalcLexer.`+`, BlockParser.Expr).before(CalcLexer.`+`))
     }
     """).loneElement
     block.message should include("Cannot read the conflict resolutions of BlockParser.")
@@ -249,7 +249,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
        case Expr(e) => e
 
     given (using DummyImplicit): Resolutions[UsingParser.type] =
-      resolutions(P(UsingParser.Expr, CalcLexer.`+`, UsingParser.Expr).before(CalcLexer.`+`))
+      Resolutions(P(UsingParser.Expr, CalcLexer.`+`, UsingParser.Expr).before(CalcLexer.`+`))
     """) shouldBe empty
   }
 
@@ -267,7 +267,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Num(n) => n
 
-    given Resolutions[AmbiguousParser.type] = resolutions(
+    given Resolutions[AmbiguousParser.type] = Resolutions(
       P(CalcLexer.Num).before(P(AmbiguousParser.Integer)),
     )
     """).loneElement
@@ -289,7 +289,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Expr(e) => e
 
-    given Resolutions[MissingRhsParser.type] = resolutions(
+    given Resolutions[MissingRhsParser.type] = Resolutions(
       P(CalcLexer.Num, CalcLexer.Num).before(CalcLexer.`+`),
     )
     """).loneElement
@@ -307,7 +307,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Expr(e) => e
 
-    given Resolutions[ComputedArgumentParser.type] = resolutions(
+    given Resolutions[ComputedArgumentParser.type] = Resolutions(
       P(if true then ComputedArgumentParser.Expr else ComputedArgumentParser.root).before(CalcLexer.`+`),
     )
     """).loneElement
@@ -327,7 +327,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Expr(e) => e
 
-    given Resolutions[IndirectParser.type] = resolutions(
+    given Resolutions[IndirectParser.type] = Resolutions(
       if true then CalcLexer.`+`.before(CalcLexer.Num) else CalcLexer.Num.before(CalcLexer.`+`),
     )
     """).loneElement
@@ -355,7 +355,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val Expr: Rule[Int] = ???
       val root: Rule[Int] = ???
 
-    given Resolutions[UnfinishedParser.type] = resolutions(
+    given Resolutions[UnfinishedParser.type] = Resolutions(
       production.plus.before(CalcLexer.`+`),
     )
     """).map(_.message)
@@ -407,7 +407,7 @@ final class ParseTableTest extends AnyFunSuite with Matchers with LoneElement:
       val root = rule:
        case Expr(e) => e
 
-    given Resolutions[BadReferencesParser.type] = resolutions(
+    given Resolutions[BadReferencesParser.type] = Resolutions(
       P(CalcLexer.Num, CalcLexer.Num).before(P(CalcLexer.`+`)),
       if true then CalcLexer.`+`.before(CalcLexer.Num) else CalcLexer.Num.before(CalcLexer.`+`),
     )

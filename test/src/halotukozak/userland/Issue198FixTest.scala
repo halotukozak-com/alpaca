@@ -23,7 +23,7 @@ final class Issue198FixTest extends AnyFunSuite with Matchers:
         { case MyLexer.Num(n) => n.value },
       )
 
-    given Resolutions[Issue198Parser.type] = resolutions(production.`if-else`.after(MyLexer.Num))
+    given Resolutions[Issue198Parser.type] = Resolutions(production.`if-else`.after(MyLexer.Num))
 
     Issue198Parser.parse(MyLexer.tokenize("if7else").getOrThrow).getOrThrow shouldBe 7
     Issue198Parser.parse(MyLexer.tokenize("7").getOrThrow).getOrThrow shouldBe 7

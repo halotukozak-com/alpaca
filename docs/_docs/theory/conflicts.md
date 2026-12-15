@@ -87,7 +87,7 @@ object CalcParser extends Parser:
   val root: Rule[Double] = rule:
     case Expr(v) => v
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.PLUS), // left-associative: reduce + before shifting another +
 )
 ```
@@ -98,7 +98,7 @@ The complete CalcParser resolution set — including `minus`, `times`, and `div`
 
 Conflicts are detected at compile time when the LALR(1) parse table is constructed by the `extends Parser` macro. A conflict causes a compile error (shift/reduce or reduce/reduce) — no conflict checking happens at runtime.
 
-When you add a `given Resolutions[MyParser.type] = resolutions(...)`, the macro incorporates your priority declarations into the table construction and re-checks for consistency. A cycle in your declarations ("Inconsistent conflict resolution detected") is also reported at compile time.
+When you add a `given Resolutions[MyParser.type] = Resolutions(...)`, the macro incorporates your priority declarations into the table construction and re-checks for consistency. A cycle in your declarations ("Inconsistent conflict resolution detected") is also reported at compile time.
 
 ## Cross-links
 

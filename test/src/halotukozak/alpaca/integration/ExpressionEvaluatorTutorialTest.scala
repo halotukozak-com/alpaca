@@ -56,7 +56,7 @@ final class ExpressionEvaluatorTutorialTest extends AnyFunSuite:
       { case CalcLexer.int(n) => n.value.toDouble },
     )
 
-  given Resolutions[ExprEvalParser.type] = resolutions(
+  given Resolutions[ExprEvalParser.type] = Resolutions(
     // Exponentiation: right-associative, highest binary precedence
     CalcLexer.exp.before(production.uminus, production.exp, production.times, production.divide),
     production.exp.before(CalcLexer.`\\*`, CalcLexer.`/`),

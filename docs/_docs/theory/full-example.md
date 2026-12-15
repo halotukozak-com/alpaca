@@ -88,7 +88,7 @@ object CalcParser extends Parser:
   val root: Rule[Double] = rule:
     case Expr(v) => v
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   // + and - are left-associative with equal precedence
   production.plus.before(CalcLexer.PLUS, CalcLexer.MINUS),
   production.plus.after(CalcLexer.TIMES, CalcLexer.DIVIDE),
@@ -154,7 +154,7 @@ The `times` conflict resolution caused the parser to reduce `2 * 3` before compl
 
 ## What Compile Time Does
 
-> **Compile-time processing:** Every part of CalcParser shown above is processed at compile time. The `lexer` macro compiles the token patterns and generates the tokenizer. The `extends Parser` macro reads the `rule` declarations, builds the complete LALR(1) parse table, incorporates the `resolutions` priority rules, and reports any conflicts immediately. At runtime, `tokenize()` and `parse()` execute the pre-built tables — no grammar analysis happens at runtime.
+> **Compile-time processing:** Every part of CalcParser shown above is processed at compile time. The `lexer` macro compiles the token patterns and generates the tokenizer. The `extends Parser` macro reads the `rule` declarations, builds the complete LALR(1) parse table, incorporates the `Resolutions` priority rules, and reports any conflicts immediately. At runtime, `tokenize()` and `parse()` execute the pre-built tables — no grammar analysis happens at runtime.
 
 ## Theory to Code
 
@@ -167,7 +167,7 @@ Each piece of the CalcParser traces back to a theory concept:
 | `extends Parser` generates LALR(1) table | LR parse table construction — see [Why LR Parsing](why-lr.md) |
 | Shift/reduce loop | LR parse mechanics — see [The Shift-Reduce Loop](shift-reduce.md) |
 | Shift/reduce conflict compile error | Grammar ambiguity — see [Conflicts and Disambiguation](conflicts.md) |
-| `given Resolutions[CalcParser.type] = resolutions(...)` | Conflict resolution — see [Conflict Resolution](../conflict-resolution.md) |
+| `given Resolutions[CalcParser.type] = Resolutions(...)` | Conflict resolution — see [Conflict Resolution](../conflict-resolution.md) |
 | `case (Expr(a), ...) => a + b` | Semantic actions — see [Semantic Actions](semantic-actions.md) |
 | `parse()` returns `7.0: Double` | Typed results via S-attributed translation |
 

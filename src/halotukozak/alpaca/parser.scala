@@ -1,7 +1,7 @@
 package halotukozak
 package alpaca
 
-// capture checking is off here: a local reach capability `elements*` leaks into the capture scope of `resolutions`
+// capture checking is off here: a local reach capability `elements*` leaks into the capture scope of `Resolutions`
 //   https://github.com/halotukozak-com/alpaca/issues/871
 
 import halotukozak.alpaca.internal.*
@@ -23,31 +23,36 @@ type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
 
 /**
  * How the parser `ParserType` resolves the conflicts in its grammar. Provide one as a `given` next to the parser object (before or
- * after it) or as the object's last member, built with [[resolutions]]:
+ * after it) or as the object's last member, built with [[Resolutions]]:
  * {{{
- * given Resolutions[CalcParser.type] = resolutions(
+ * given Resolutions[CalcParser.type] = Resolutions(
  *   production.plus.before(CalcLexer.PLUS), // + is left-associative
  * )
  * }}}
  *
  * @tparam ParserType the parser's singleton type
  */
-opaque type Resolutions[ParserType <: parser.Parser[?]] = Set[ConflictResolution]
+opaque type Resolutions[ParserType <: parser.Parser[?]] = Null
 
-/**
- * Collects the conflict resolutions for the parser `ParserType`, each written with `before` or `after` (see [[Resolutions]]).
- *
- * @param elements the resolutions; inside them, `production.<name>` refers to `ParserType`'s named productions
- */
-def resolutions[ParserType <: parser.Parser[?]](elements: (ResolutionScope[ParserType] ?=> ConflictResolution)*)
-  : Resolutions[ParserType] =
-  elements.map(_.apply(using ResolutionScope.refl)).toSet
+object Resolutions:
+
+  /**
+   * Collects the conflict resolutions for the parser `ParserType`, each written with `before` or `after` (see [[Resolutions]]).
+   *
+   * This is compile-time only: the parser's macro reads the call, which evaluates to nothing.
+   *
+   * @param elements the resolutions; inside them, `production.<name>` refers to `ParserType`'s named productions
+   */
+  inline def apply[ParserType <: parser.Parser[?]](
+    @unused inline elements: (ResolutionScope[ParserType] ?=> ConflictResolution)*,
+  ): Resolutions[ParserType] =
+    null
 
 /**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
  * Names that are not Scala identifiers go in backticks (`` production.`if then` ``).
  *
- * This is compile-time only and can be used only inside [[resolutions]].
+ * This is compile-time only and can be used only inside [[Resolutions]].
  */
 transparent inline def production[ParserType <: parser.Parser[?]: ResolutionScope]: ProductionSelector =
   ${ productionImpl[ParserType] }
@@ -252,7 +257,7 @@ extension (@unused inline first: Production | Token[?, ?, ?]) {
    * reverse of [[before]]. `production.plus.after(CalcLexer.TIMES)` shifts `*` instead of reducing `plus`, so `*`
    * binds tighter than `+`.
    *
-   * This is compile-time only and can be used only inside [[resolutions]].
+   * This is compile-time only and can be used only inside [[Resolutions]].
    *
    * @param others the productions and tokens that win over this one
    * @return a conflict resolution rule
@@ -268,7 +273,7 @@ extension (@unused inline first: Production | Token[?, ?, ?]) {
    * rather than reducing a production of `others`. `production.plus.before(CalcLexer.PLUS)` reduces `1 + 2` before
    * shifting the next `+`, so `+` is left-associative.
    *
-   * This is compile-time only and can be used only inside [[resolutions]].
+   * This is compile-time only and can be used only inside [[Resolutions]].
    *
    * @param others the productions and tokens this one wins over
    * @return a conflict resolution rule

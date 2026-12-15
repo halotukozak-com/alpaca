@@ -90,7 +90,7 @@ final class ParseTableRuntimeTest extends AnyFunSuite with Matchers with LoneEle
       { case Float(kind) => kind },
     )
 
-  given Resolutions[IntegerFirstParser.type] = resolutions(production.integer.before(production.float))
+  given Resolutions[IntegerFirstParser.type] = Resolutions(production.integer.before(production.float))
 
   object FloatFirstParser extends Parser[CalcContext]:
     val Integer: Rule[String] = rule("integer" { case CalcLexer.Num(_) => "integer" })
@@ -100,7 +100,7 @@ final class ParseTableRuntimeTest extends AnyFunSuite with Matchers with LoneEle
       { case Float(kind) => kind },
     )
 
-  given Resolutions[FloatFirstParser.type] = resolutions(production.integer.after(production.float))
+  given Resolutions[FloatFirstParser.type] = Resolutions(production.integer.after(production.float))
 
   test("a reduce/reduce conflict resolved with before or after reduces the winning production") {
     val lexemes = CalcLexer.tokenize("1").getOrThrow

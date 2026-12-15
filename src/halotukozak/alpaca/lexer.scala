@@ -55,7 +55,7 @@ transparent inline def lexer[Ctx <: LexerCtx](
  *
  * The token a lexer defines is read as `MyLexer.NAME`, and its type is named the same way: `val t: MyLexer.NAME =
  * MyLexer.NAME`. In a parser, `MyLexer.NAME(lexeme)` matches one; as a type, a token can be a `SeparatedBy` separator,
- * and in `resolutions(...)` it can be ordered against productions.
+ * and in `Resolutions(...)` it can be ordered against productions.
  *
  * @tparam Name  the token's name
  * @tparam Ctx   the lexer context type

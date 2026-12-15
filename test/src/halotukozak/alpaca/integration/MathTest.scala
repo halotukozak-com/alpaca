@@ -2,7 +2,7 @@ package halotukozak
 package alpaca
 package integration
 
-import halotukozak.alpaca.{lexer, resolutions, withLazyReader, Resolutions, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, Resolutions, Token}
 import halotukozak.alpaca.internal.parser.Parser
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -83,7 +83,7 @@ final class MathTest extends AnyFunSuite:
       val root: Rule[Double] = rule:
         case Expr(v) => v
 
-    given Resolutions[MathParser.type] = resolutions(
+    given Resolutions[MathParser.type] = Resolutions(
       CalcLexer.exp.before(
         production.uplus,
         production.uminus,

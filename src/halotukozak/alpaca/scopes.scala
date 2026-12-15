@@ -49,12 +49,10 @@ object ProductionScope:
   type Of[Ctx0 <: ParserCtx] = ProductionScope { type Ctx = Ctx0 }
 
 /**
- * Evidence that code runs inside [[resolutions]], where `production`, `Production(...)` and `before`/`after` are
+ * Evidence that code runs inside [[Resolutions]], where `production`, `Production(...)` and `before`/`after` are
  * available. Gives `production` the parser it refers to.
  *
  * @tparam ParserType the parser's singleton type
  */
-@implicitNotFound("`production`, `Production(...)`, `before` and `after` can only be used inside resolutions(...)")
+@implicitNotFound("`production`, `Production(...)`, `before` and `after` can only be used inside Resolutions(...)")
 opaque type ResolutionScope[ParserType <: internal.parser.Parser[?]] = Unit
-object ResolutionScope:
-  private[alpaca] def refl[ParserType <: internal.parser.Parser[?]]: ResolutionScope[ParserType] = ()

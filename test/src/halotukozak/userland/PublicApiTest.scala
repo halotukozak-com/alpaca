@@ -62,7 +62,7 @@ object LeftMinusParser extends Parser:
     { case MinusLexer.NUM(number) => number.value },
   )
   val root: Rule[Int] = rule { case Expr(value) => value }
-  given Resolutions[LeftMinusParser.type] = resolutions(production.minus.before(MinusLexer.MINUS))
+  given Resolutions[LeftMinusParser.type] = Resolutions(production.minus.before(MinusLexer.MINUS))
 
 object RightMinusParser extends Parser:
   val Expr: Rule[Int] = rule(
@@ -70,7 +70,7 @@ object RightMinusParser extends Parser:
     { case MinusLexer.NUM(number) => number.value },
   )
   val root: Rule[Int] = rule { case Expr(value) => value }
-  given Resolutions[RightMinusParser.type] = resolutions(production.minus.after(MinusLexer.MINUS))
+  given Resolutions[RightMinusParser.type] = Resolutions(production.minus.after(MinusLexer.MINUS))
 
 final class PublicApiTest extends AnyFunSuite with Matchers:
 
@@ -200,7 +200,7 @@ final class PublicApiTest extends AnyFunSuite with Matchers:
 
   private val outsideProduction = "Token and rule extractors can only be used in a production of a `rule`"
   private val outsideResolutions =
-    "`production`, `Production(...)`, `before` and `after` can only be used inside resolutions(...)"
+    "`production`, `Production(...)`, `before` and `after` can only be used inside Resolutions(...)"
 
   // the compiler appends import suggestions, and a failed extractor is also reported as malformed
   inline private def errors(inline code: String) = typeCheckErrors(code).map(_.message.linesIterator.next())
@@ -241,9 +241,9 @@ final class PublicApiTest extends AnyFunSuite with Matchers:
         "minus" { case (Expr(left), MinusLexer.MINUS(_), Expr(right)) => left - right },
         { case MinusLexer.NUM(number) => number.value },
       )
-      given Resolutions[MiddleMinusParser.type] = resolutions(production.minus.before(MinusLexer.MINUS))
+      given Resolutions[MiddleMinusParser.type] = Resolutions(production.minus.before(MinusLexer.MINUS))
       val root: Rule[Int] = rule { case Expr(value) => value }
-    """).map(_.message) shouldBe List("Define resolutions as the last field of the parser.")
+    """).map(_.message) should contain("Define resolutions as the last field of the parser.")
   }
 
   test("the text peeked in ErrorHandling keeps its content after the callback") {

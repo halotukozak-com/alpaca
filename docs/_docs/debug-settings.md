@@ -35,7 +35,7 @@ For every `object MyParser extends Parser` in your code, Alpaca writes one file 
 | `productions.dbg` | The grammar's productions, one per line |
 | `actionTable.dbg.csv` | Each production with its semantic action (your `case` body), as CSV |
 | `parseTable.dbg.csv` | The LALR(1) parse table (state × symbol → shift/reduce), as CSV |
-| `conflictResolutions.dbg` | Your `resolutions(...)` conflict-resolution table |
+| `conflictResolutions.dbg` | Your `Resolutions(...)` conflict-resolution table |
 | `conflictResolutions.mmd` | The same conflict-resolution table as a [Mermaid](https://mermaid.js.org/) diagram -- paste it into a Mermaid live editor or a Markdown file that renders Mermaid to visualize precedence/associativity relationships |
 
 Debug output is parser-specific; lexer definitions don't currently write anything here.

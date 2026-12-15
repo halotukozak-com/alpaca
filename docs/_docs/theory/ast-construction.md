@@ -52,7 +52,7 @@ object CalcParser extends Parser:
     { case CalcLexer.float(x) => x.value },
   )
 
-given Resolutions[CalcParser.type] = resolutions(
+given Resolutions[CalcParser.type] = Resolutions(
   production.plus.before(CalcLexer.`\\+`),
 )
 ```

@@ -42,7 +42,7 @@ final class ParserActionTest extends AnyFunSuite:
           val result = v * 2
           result
 
-    given Resolutions[MultiActionBug.type] = resolutions(
+    given Resolutions[MultiActionBug.type] = Resolutions(
       production.add.before(BugLexer.`+`),
     )
 

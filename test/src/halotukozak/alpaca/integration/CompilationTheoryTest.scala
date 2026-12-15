@@ -146,7 +146,7 @@ final class CompilationTheoryTest extends AnyFunSuite:
       { case CTLexer.`=`(_) => "=" },
     )
 
-  given Resolutions[ASTPrinterParser.type] = resolutions(
+  given Resolutions[ASTPrinterParser.type] = Resolutions(
     production.bareIf.after(CTLexer.`else`),
     CTLexer.`'`.before(
       production.uMinus,

@@ -4,7 +4,7 @@ package integration
 
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, resolutions, Resolutions, Token}
+import halotukozak.alpaca.{lexer, Resolutions, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 /** Validates the extractors tutorial patterns compile and run correctly. */
@@ -36,7 +36,7 @@ final class ExtractorsTutorialTest extends AnyFunSuite:
         { case MyLexer.NUM(n) => n.value },
       )
 
-    given Resolutions[TerminalMatchParser.type] = resolutions(
+    given Resolutions[TerminalMatchParser.type] = Resolutions(
       production.plus.before(MyLexer.`+`),
     )
 
@@ -59,7 +59,7 @@ final class ExtractorsTutorialTest extends AnyFunSuite:
       val Stmt: Rule[String] = rule:
         case Expr(e) => s"Expression result: $e"
 
-    given Resolutions[NonTerminalMatchParser.type] = resolutions(
+    given Resolutions[NonTerminalMatchParser.type] = Resolutions(
       production.plus.before(MyLexer.`+`),
     )
 
@@ -181,7 +181,7 @@ final class ExtractorsTutorialTest extends AnyFunSuite:
         { case MyLexer.NUM(n) => n.value },
       )
 
-    given Resolutions[TupleMatchParser.type] = resolutions(
+    given Resolutions[TupleMatchParser.type] = Resolutions(
       production.times.before(MyLexer.`*`),
     )
 

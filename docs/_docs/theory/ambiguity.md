@@ -49,7 +49,7 @@ Each ambiguity Alpaca finds is a shift/reduce or reduce/reduce conflict, reporte
 
 ## Disambiguation Strategies
 
-1. **Grammar rewriting.** Restructure the grammar to eliminate ambiguity (e.g., stratification for operator precedence). No `resolutions` needed.
+1. **Grammar rewriting.** Restructure the grammar to eliminate ambiguity (e.g., stratification for operator precedence). No `Resolutions` needed.
 
 2. **Explicit resolution.** Keep the ambiguous grammar and use `production.name.before(tokens)` / `.after(tokens)` to declare which action the parser should prefer. See [Conflict Resolution](../conflict-resolution.md).
 
