@@ -164,7 +164,7 @@ object Token:
       @unused inline others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
-}
+  }
 
 /**
  * Base trait for all token types.
