@@ -38,8 +38,8 @@ abstract class Parser[Ctx <: ParserCtx](
    */
   val root: Rule[?]
 
-  /** A grammar rule producing a `Value`; a member of every parser, so it needs no import. */
-  final type Rule[Value] = halotukozak.alpaca.Rule[Value]
+  // makes `Rule` a member of every parser, so it needs no import
+  export halotukozak.alpaca.Rule
 
   /**
    * Creates a grammar rule from one or more productions, each a partial function from a pattern of symbols to the
