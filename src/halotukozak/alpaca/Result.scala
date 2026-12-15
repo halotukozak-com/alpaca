@@ -4,6 +4,8 @@ package alpaca
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.raise.Raise
+
 /**
  * The outcome of tokenizing or parsing: the value, or the errors met on the way.
  *
@@ -42,6 +44,20 @@ enum Result[+Ctx, +Value, +Err]:
   def toOption: Option[Value] = this match
     case Success(_, value) => Some(value)
     case Failure(_, _, _) => None
+
+  /**
+   * The value, or the errors raised into the enclosing scope, such as `either`. A value recovered by an error-handling
+   * strategy is dropped, as by [[toEither]].
+   *
+   * {{{
+   * either[::[LexerError], List[Int]]:
+   *   val lexemes = MyLexer.tokenize(input)!!
+   *   ...
+   * }}}
+   */
+  def !!(using raise: Raise[::[Err]]): Value = this match
+    case Success(_, value) => value
+    case Failure(_, _, errors) => raise.raise(errors)
 
   /** The value on the right, or the errors on the left. */
   def toEither: Either[::[Err], Value] = this match

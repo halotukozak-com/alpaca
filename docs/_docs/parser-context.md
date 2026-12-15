@@ -118,6 +118,40 @@ finalCtx.functions.contains("foo")  // true
 
 The initial context is created once per `parse()` call, so a second call starts again from the defaults.
 
+## Collecting Semantic Errors
+
+A `ParserError` says that the input does not match the grammar. For input that matches it and is still wrong, collect your own errors in the context: the parse goes on, so one run reports all of them.
+
+```scala sc-name:semantic-errors
+import halotukozak.alpaca.*
+
+val SumLexer = lexer:
+  case n @ "[0-9]+" => Token["NUM"](n.toInt)
+  case "\\+" => Token["PLUS"]
+  case "\\s+" => Token.Ignored
+
+case class TooBig(value: Int)
+
+case class SumCtx(errors: List[TooBig] = Nil) extends ParserCtx
+
+object SumParser extends Parser[SumCtx]:
+  val Number: Rule[Int] = rule:
+    case SumLexer.NUM(n) =>
+      if n.value > 10 then ctx.errors :+= TooBig(n.value)
+      n.value
+
+  val root: Rule[Int] = rule(
+    { case (root(a), SumLexer.PLUS(_), Number(b)) => a + b },
+    { case Number(n) => n },
+  )
+```
+
+```scala sc-compile-with:semantic-errors
+val result = SumParser.parse(SumLexer.tokenize("1 + 20 + 30").getOrThrow)
+result.ctx.errors  // List(TooBig(20), TooBig(30))
+result.toOption    // Some(51): the grammar matched, so check `ctx.errors` too
+```
+
 ## Positional Info from Lexemes, Not ctx
 
 `ParserCtx` and `LexerCtx` are independent: the parser context has no `column` or `line`. Positions come from the lexemes a rule binds -- `name.column` and `name.line` after `BrainLexer.functionName(name)`, when the lexer context tracks them (see [Lexeme Bindings](extractors.md#lexeme-bindings)).
