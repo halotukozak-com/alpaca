@@ -237,7 +237,7 @@ final class LexerTest extends AnyFunSuite with Matchers with LoneElement:
 
   test("a shadowed token keeps the lexer typed, so parser actions reading its lexemes compile") {
     typeCheckErrors("""
-      import halotukozak.alpaca.{Parser, Rule, rule}
+      import halotukozak.alpaca.Parser
 
       val L = lexer:
         case name @ "[a-z]+" => Token["IDENT"](name)
@@ -251,7 +251,7 @@ final class LexerTest extends AnyFunSuite with Matchers with LoneElement:
 
   test("invalid regexes keep the lexer typed and are all reported") {
     typeCheckErrors("""
-      import halotukozak.alpaca.{Parser, Rule, rule}
+      import halotukozak.alpaca.Parser
 
       val L = lexer:
         case name @ "\\b[a-z]+" => Token["VAR"](name)

@@ -70,61 +70,6 @@ transparent inline def production[ParserType <: parser.Parser[?]: ResolutionScop
 type ProductionDefinition[Value] = PartialFunction[Tuple | Lexeme[?, ?], Value]
 
 /**
- * Creates a grammar rule from one or more productions.
- *
- * This is the main way to define grammar rules in the parser DSL. Each production
- * is a partial function that matches a pattern of symbols (terminals and non-terminals)
- * and produces a result value.
- *
- * This is compile-time only and should only be used inside parser class definitions.
- *
- * Example:
- * {{{
- * val Expr: Rule[Int] = rule(
- *   { case (Expr(a), CalcLexer.PLUS(_), CalcLexer.NUMBER(b)) => a + b.value },
- *   { case CalcLexer.NUMBER(n) => n.value },
- * )
- * }}}
- *
- * @tparam Value the result type produced by this rule
- * @param productions one or more productions that define this rule
- * @return a Rule instance
- */
-inline def rule(
-  using scope: ParserScope,
-)[Value](
-  @unused inline productions: (ProductionScope.Of[scope.Ctx] ?=> ProductionDefinition[Value])*,
-): Rule[Value] =
-  null.asInstanceOf[Rule[Value]]
-
-extension (name: String)
-  /**
-   * Defines a named production for use in grammar rules and conflict resolution.
-   *
-   * This extension method allows you to assign a name to a specific production within a rule.
-   * Named productions can be referenced in conflict resolution rules as `production.<name>`,
-   * enabling fine-grained control over precedence and associativity.
-   *
-   * Usage:
-   * {{{
-   * val Expr: Rule[Int] = rule(
-   *   "plus" { case (Expr(a), CalcLexer.PLUS(_), Expr(b)) => a + b },
-   *   { case CalcLexer.NUMBER(n) => n.value },
-   * )
-   *
-   * // In conflict resolution:
-   * given Resolutions[CalcParser.type] = resolutions(
-   *   production.plus.before(CalcLexer.PLUS),
-   * )
-   * }}}
-   *
-   * @param production the production to name
-   * @tparam Value the result type produced by this production
-   * @return the original production, annotated with the given name
-   */
-  inline def apply[Value](production: ProductionDefinition[Value])(using ParserScope): production.type = production
-
-/**
  * The runtime value type of a separator symbol used by `.SeparatedBy`.
  *
  * The parser places `Lexeme` values on the stack for terminals, so when

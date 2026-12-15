@@ -116,12 +116,13 @@ object Tables:
                 )((body, updated) => if !assigning then body else '{ CtxUpdated[Ctx]($body, $updated) }).asTerm
 
           // the production with its name, if it is named
-          def extractProductionName(production: Term): (Tree, ValidName | Null) = production.asExpr match
-            case '{ ($name: String).apply($production: ProductionDefinition[?])(using $_) } =>
-              production.asTerm -> name.value.fold[ValidName | Null] {
-                error(show"A production name must be a string literal, as in `\"plus\" { case ... }`", name.asTerm.pos)
-                null
-              }(_.asInstanceOf[ValidName])
+          def extractProductionName(production: Term): (Tree, ValidName | Null) = production match
+            case NamedProductionCall((name, named)) =>
+              name.asExprOf[String].value match
+                case Some(value) => named -> value.asInstanceOf[ValidName]
+                case None =>
+                  error(show"A production name must be a string literal, as in `\"plus\" { case ... }`", name.pos)
+                  named -> null
             case _ => production -> null
 
           cases.iterator
