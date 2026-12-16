@@ -7,10 +7,10 @@ import language.experimental.separationChecking
 import scala.annotation.publicInBinary
 import scala.reflect.ClassTag
 
-extension (dummy: Array.type) private[alpaca] def better: BetterArray.type = BetterArray
+extension (dummy: Array.type) inline private[alpaca] def better: BetterArray.type = BetterArray
 
 @publicInBinary private[alpaca] object BetterArray:
-  def tabulate[T: ClassTag](n: Int)(f: Int => T): Array[T] =
+  inline def tabulate[T: ClassTag](n: Int)(inline f: Int => T): Array[T] =
     if n <= 0 then Array.empty[T]
     else
       val array = new Array[T](n)

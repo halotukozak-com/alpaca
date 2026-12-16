@@ -16,7 +16,7 @@ import language.experimental.separationChecking
  * @param elem the element that triggered the error
  * @return a default value of type T (never actually returns)
  */
-private[alpaca] def raiseShouldNeverBeCalled[T](
+inline private[alpaca] def raiseShouldNeverBeCalled[T](
   elem: Any,
 )(using
   showable: Showable[elem.type] = Showable.fromToString,
