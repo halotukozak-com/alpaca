@@ -292,23 +292,3 @@ object ParserCtx:
   /** A parser context with no state: the context of `extends Parser` without a type argument. */
   final case class Empty(
   ) extends ParserCtx
-
-extension [Ctx <: ParserCtx](parser: Parser[Ctx]) {
-
-  /**
-   * Parses a list of lexemes using the defined grammar.
-   *
-   * The result type is inferred from the root rule. Input that does not match the grammar is not thrown as an
-   * exception: it comes back as a [[Result.Failure]] listing the [[ParserError]]s.
-   *
-   * @tparam LexemeFields the lexer context's fields, which the lexemes carry; the errors carry them too, so
-   *                      `error.unexpected.map(_.line)` compiles when they have a `line`
-   * @param lexemes the list of lexemes to parse
-   * @return the value the root rule produced, or the errors that stopped the parser, with the context either way
-   */
-  inline def parse[LexemeFields <: AnyNamedTuple](lexemes: List[Lexeme[?, ?] withFields LexemeFields]): Result[
-    Ctx,
-    ParserError withFields LexemeFields,
-    parser.root.type match { case Rule[result] => result },
-  ] = parser.parseResult(lexemes)
-}
