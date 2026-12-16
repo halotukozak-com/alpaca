@@ -79,7 +79,7 @@ abstract class Parser[Ctx <: ParserCtx](
    * @param lexemes the list of lexemes to parse
    * @return the value the root rule produced, or the errors that stopped the parser, with the context either way
    */
-  inline def parse[LexemeFields <: AnyNamedTuple](lexemes: List[Lexeme[?, ?] withFields LexemeFields]): Result[
+  def parse[LexemeFields <: AnyNamedTuple](lexemes: List[Lexeme[?, ?] withFields LexemeFields]): Result[
     Ctx,
     ParserError withFields LexemeFields,
     root.type match { case Rule[result] => result },

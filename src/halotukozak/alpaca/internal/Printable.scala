@@ -29,7 +29,7 @@ private val stringCodec: MCodec[String] = MCodec[String]
 
   def nullable(text: String | Null): Printable | Null = text
 
-  extension (text: Printable) inline def raw: String = text
+  extension (text: Printable) def raw: String = text
 
   // Format characters are invisible; line and paragraph separators (U+2028, U+2029) break the line like `\n` does.
   private val escapedTypes: Set[Int] =
