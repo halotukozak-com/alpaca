@@ -122,15 +122,16 @@ object Tracking:
         case DefinedToken(info, modifyCtx, remapping) =>
           val modified = modifyCtx(afterFields).carryEngineStateFrom(afterFields)
           // tracked fields keep their pre-match values, so the lexeme describes its token's start
-          val values = Array.better.tabulate(names.length): index =>
-            (if updates(index) == null then modified else ctx).productElement(index)
+          // frozen as it is built: under scoverage `caps.freeze` doesn't type check on a named array
+          val values = caps.freeze(Array.better.tabulate(names.length): index =>
+            (if updates(index) == null then modified else ctx).productElement(index))
           val name = info.name.raw
           modified.lastLexeme = Lexeme(
             name = name,
             value = remapping(modified),
             text = raw,
             fieldNames = names,
-            fieldValues = caps.freeze(values),
+            fieldValues = values,
           )
           modified
 
