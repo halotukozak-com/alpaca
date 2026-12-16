@@ -1,7 +1,6 @@
 package bench.alpaca
 
-import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{after, lexer, resolutions, rule, Production as P, Resolutions, Rule, Token}
+import halotukozak.alpaca.{lexer, Parser, Production as P, Resolutions, Token}
 
 // Synthetic big-grammar lexer with 30 keyword token types plus numbers and whitespace.
 // Token names are 2-char codes (ka-kz, la-ld) to avoid prefix shadowing in the regex lexer.
@@ -160,7 +159,7 @@ object BigGrammarParser extends Parser:
 
 // Statements are not delimited, so `ka kb` could be one pair or two single tokens.
 // Prefer shifting: the longest pair or triple wins.
-given Resolutions[BigGrammarParser.type] = resolutions(
+given Resolutions[BigGrammarParser.type] = Resolutions(
   P(BigGrammarParser.TokA).after(BigGrammarLexer.kb),
   P(BigGrammarParser.TokC).after(BigGrammarLexer.kd),
   P(BigGrammarParser.TokD).after(BigGrammarLexer.ke),

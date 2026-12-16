@@ -2,8 +2,7 @@ package halotukozak
 package alpaca
 package bench
 
-import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, resolutions, rule, Resolutions, Rule, Token}
+import halotukozak.alpaca.{lexer, production, Parser, Resolutions, Token}
 
 val MathLexer = lexer {
   case "\\s+" => Token.Ignored
@@ -23,7 +22,7 @@ object MathParser extends Parser:
 
   val root: Rule[Int] = rule { case Expr(v) => v }
 
-given Resolutions[MathParser.type] = resolutions(
+given Resolutions[MathParser.type] = Resolutions(
   // multiplication and division are left associative (reduction before shift)
   production.mul.before(MathLexer.`\\*`, MathLexer.`/`),
   production.div.before(MathLexer.`\\*`, MathLexer.`/`),

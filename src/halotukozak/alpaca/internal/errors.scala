@@ -7,20 +7,36 @@ import language.experimental.captureChecking
 //   `Stateful` or `Mutable`
 //   https://github.com/halotukozak-com/alpaca/issues/873
 
+import halotukozak.commons.raise.Raise
+
 import scala.quoted.*
 
 // $COVERAGE-OFF$
 
+/** A compile error at `position`; it carries its `quotes`, which the position belongs to. */
+private[internal] final class Diagnostic(val quotes: Quotes)(val message: Shown, val position: quotes.reflect.Position)
+
 /**
- * Whether a macro expansion has reported any compile error, e.g. to skip side effects, such as the grammar export, that
- * need a valid definition. Create one per expansion, as a `given` for [[error]] and [[errorAndAbort]].
+ * Reports the compile errors of a macro expansion, and remembers whether it has reported any, e.g. to skip side
+ * effects, such as the grammar export, that need a valid definition. Create one per expansion, as a `given` for
+ * [[error]] and [[errorAndAbort]].
+ *
+ * As a [[Raise]] it reports at once: `raise` reports the error and aborts the expansion, `recover` reports it and goes
+ * on with the value.
  */
-private[internal] final class Diagnostics:
+private[internal] final class Diagnostics extends Raise[Diagnostic]:
   private var reported = false
 
   def hasErrors: Boolean = reported
 
-  private[internal] def markError(): Unit = reported = true
+  def raise(e: Diagnostic): Nothing =
+    reported = true
+    e.quotes.reflect.report.errorAndAbort(withLocation(using e.quotes)(e.message, e.position), e.position)
+
+  override def recover[A](e: Diagnostic, value: A): A =
+    reported = true
+    e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
+    value
 
 /**
  * Reports a compile error at `pos` and gives the [[Default]] value of `T`, e.g. `None` to skip what is reported.
@@ -29,9 +45,7 @@ private[internal] final class Diagnostics:
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
-  summon[Diagnostics].markError()
-  quotes.reflect.report.error(withLocation(message, pos), pos)
-  summon[Default[T]]()
+  summon[Diagnostics].recover(Diagnostic(quotes)(message, pos), summon[Default[T]]())
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
@@ -43,8 +57,7 @@ private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Show
  * land on the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, pos: quotes.reflect.Position): Nothing =
-  summon[Diagnostics].markError()
-  quotes.reflect.report.errorAndAbort(withLocation(message, pos), pos)
+  summon[Diagnostics].raise(Diagnostic(quotes)(message, pos))
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, source: Source): Nothing =
   val (located, pos) = locate(message, source)
   errorAndAbort(located, pos)

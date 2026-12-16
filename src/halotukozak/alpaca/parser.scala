@@ -22,33 +22,6 @@ import scala.quoted.*
 type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
 
 /**
- * How the parser `ParserType` resolves the conflicts in its grammar. Provide one as a `given` next to the parser object (before or
- * after it) or as the object's last member, built with [[Resolutions]]:
- * {{{
- * given Resolutions[CalcParser.type] = Resolutions(
- *   production.plus.before(CalcLexer.PLUS), // + is left-associative
- * )
- * }}}
- *
- * @tparam ParserType the parser's singleton type
- */
-opaque type Resolutions[ParserType <: parser.Parser[?]] = Null
-
-object Resolutions:
-
-  /**
-   * Collects the conflict resolutions for the parser `ParserType`, each written with `before` or `after` (see [[Resolutions]]).
-   *
-   * This is compile-time only: the parser's macro reads the call, which evaluates to nothing.
-   *
-   * @param elements the resolutions; inside them, `production.<name>` refers to `ParserType`'s named productions
-   */
-  inline def apply[ParserType <: parser.Parser[?]](
-    @unused inline elements: (ResolutionScope[ParserType] ?=> ConflictResolution)*,
-  ): Resolutions[ParserType] =
-    null
-
-/**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
  * Names that are not Scala identifiers go in backticks (`` production.`if then` ``).
  *
@@ -242,14 +215,6 @@ trait ParserCtx extends Product, Selectable:
   @compileTimeOnly("Parser context fields can only be assigned inside a parser action or an error handler")
   def applyDynamic(@unused name: String)(@unused args: Any*): Any = throw UnsupportedOperationException(name)
 
-/**
- * Type representing conflict resolution rules for the parser.
- *
- * Conflict resolutions are used to resolve shift/reduce and reduce/reduce conflicts
- * in the parsing table by specifying precedence relationships between productions
- * and tokens.
- */
-type ConflictResolution
 object ParserCtx:
 
   /** Default error handler for any [[ParserCtx]]: stop at the first input that does not match the grammar. */
@@ -258,23 +223,3 @@ object ParserCtx:
   /** A parser context with no state: the context of `extends Parser` without a type argument. */
   final case class Empty(
   ) extends ParserCtx
-
-extension [Ctx <: ParserCtx](parser: Parser[Ctx]) {
-
-  /**
-   * Parses a list of lexemes using the defined grammar.
-   *
-   * The result type is inferred from the root rule. Input that does not match the grammar is not thrown as an
-   * exception: it comes back as a [[Result.Failure]] listing the [[ParserError]]s.
-   *
-   * @tparam LexemeFields the lexer context's fields, which the lexemes carry; the errors carry them too, so
-   *                      `error.unexpected.map(_.line)` compiles when they have a `line`
-   * @param lexemes the list of lexemes to parse
-   * @return the value the root rule produced, or the errors that stopped the parser, with the context either way
-   */
-  inline def parse[LexemeFields <: AnyNamedTuple](lexemes: List[Lexeme[?, ?] withFields LexemeFields]): Result[
-    Ctx,
-    ParserError withFields LexemeFields,
-    parser.root.type match { case Rule[result] => result },
-  ] = parser.parseResult(lexemes)
-}

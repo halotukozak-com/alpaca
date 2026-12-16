@@ -1,7 +1,6 @@
 package bench.alpaca
 
-import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, parse, rule, Rule, Token}
+import halotukozak.alpaca.{lexer, Parser, Token}
 
 val JsonLexer = lexer {
   // ignoring whitespaces
