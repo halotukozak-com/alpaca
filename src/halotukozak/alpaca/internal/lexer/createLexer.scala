@@ -55,11 +55,11 @@ import scala.reflect.NameTransformer
       field.pos.getOrElse(Position.ofMacroExpansion),
     )
 
-  // most rules never read the matched text, and -Wunused:explicits would report the generated parameter at the
-  // user's call site
-  def usingRaw[T: Type](raw: Term)(body: Expr[T])(owner: Symbol): Term =
+  // a rule may leave the context or the matched text unread, and -Wunused:explicits would report the generated
+  // parameter at the user's call site
+  def reading[T: Type](param: Term)(body: Expr[T])(owner: Symbol): Term =
     '{
-      val _ = ${ raw.asExprOf[String] }
+      val _ = ${ param.asExpr }
       $body
     }.asTerm.changeOwner(owner)
 
@@ -157,9 +157,10 @@ import scala.reflect.NameTransformer
                         case (methSym, (newCtx: Term) :: (raw: Term) :: Nil) =>
                           val withNewCtx = replaceScope[Ctx](oldScope.symbol, newCtx)(boundMatch(raw))
                             .transformTerm(value.asTerm)(methSym)
-                          usingRaw[result](raw)(rewriteCtxMutations(newCtx.symbol)(withNewCtx)(methSym).asExprOf[result])(
-                            methSym,
-                          )
+                          val rewritten = rewriteCtxMutations(newCtx.symbol)(withNewCtx)(methSym).asExprOf[result]
+                          // a value such as `x.toInt` reads the match and not the context
+                          val withRaw = reading[result](raw)(rewritten)(methSym).asExprOf[result]
+                          reading[result](newCtx)(withRaw)(methSym)
                     // a value that ignores the context, e.g. `Token["Null"](null)`, gets a wildcard parameter,
                     // otherwise -Wunused:explicits reports the unused one at the user's call site
                     else '{ (_: Ctx, _: String) => ${ value.asTerm.changeOwner(Symbol.spliceOwner).asExprOf[result] } }
@@ -193,7 +194,7 @@ import scala.reflect.NameTransformer
                     Block(statements, Literal(UnitConstant())),
                     boundMatch(raw),
                   )((body, ctx) => '{ $body; $ctx })
-                  usingRaw[Ctx](raw)(threaded)(methSym)
+                  reading[Ctx](raw)(threaded)(methSym)
 
               extractSimple(ctxManipulation).lift(expr.asExprOf[TokenDef[ValidName, Ctx, Any]])
             case _ => None
