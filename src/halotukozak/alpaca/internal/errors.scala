@@ -21,23 +21,30 @@ private[internal] final class Diagnostic(val quotes: Quotes)(val message: Shown,
 private[internal] type Diagnostics = Accumulating[Vector[Diagnostic]]
 
 /**
- * Runs one macro expansion, collecting what [[error]] and [[errorAndAbort]] report and reporting it at the end, in
- * the order it was met. When the expansion was aborted, by [[errorAndAbort]] or [[abortOnErrors]], it is aborted here
- * too, once the errors are reported.
+ * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers what was
+ * reported, for `hasErrors` and [[abortOnErrors]]. An aborted expansion is aborted again here, without a second report.
  */
 private[internal] def reporting[A](block: Diagnostics ?=> A): A =
-  accumulating[Vector[Diagnostic], A](block) match
+  accumulating[Vector[Diagnostic], A](scope ?=> block(using ReportingScope(scope))) match
     case Ior.Right(value) => value
-    case Ior.Both(errors, value) =>
-      report(errors)
-      value
-    case Ior.Left(errors) =>
-      report(errors)
-      throw new scala.quoted.runtime.StopMacroExpansion
+    case Ior.Both(_, value) => value
+    case Ior.Left(_) => throw new scala.quoted.runtime.StopMacroExpansion
 
-private def report(errors: Vector[Diagnostic]): Unit =
-  errors.foreach: e =>
-    e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
+/** Reports every error as soon as it is raised or recovered from, and leaves the bookkeeping to `scope`. */
+private final class ReportingScope(scope: Diagnostics) extends Accumulating[Vector[Diagnostic]]:
+  def raise(e: Vector[Diagnostic]): Nothing =
+    e.foreach(report)
+    scope.raise(e)
+
+  override def recover[A](e: Vector[Diagnostic], value: A): A =
+    e.foreach(report)
+    scope.recover(e, value)
+
+  def hasErrors: Boolean = scope.hasErrors
+  def abortOnErrors(): Unit = scope.abortOnErrors()
+
+private def report(e: Diagnostic): Unit =
+  e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
 
 /**
  * Reports a compile error at `pos` and gives the [[Default]] value of `T`, e.g. `None` to skip what is reported.
