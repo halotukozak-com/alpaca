@@ -27,7 +27,7 @@ val CalcLexer = lexer:
 
 Named productions (`"plus"`, `"times"`, etc.) let us reference specific alternatives in conflict resolution.
 
-The grammar on its own is ambiguous: `1 - 2 * 3` can be read as `(1 - 2) * 3` or `1 - (2 * 3)`, and without help the compiler rejects the parser with 30 shift/reduce conflicts. The `given Resolutions[CalcParser.type]` below settles each of them. The parse table is built when `CalcParser` is compiled, so the `given` is declared together with it (see [Where resolutions Live](../conflict-resolution.md#where-resolutions-live)):
+The grammar on its own is ambiguous: `1 - 2 * 3` can be read as `(1 - 2) * 3` or `1 - (2 * 3)`, and without help the compiler rejects the parser with 30 shift/reduce conflicts. The `given Resolutions[CalcParser.type]` below settles each of them. The parse table is built when `CalcParser` is compiled, so the `given` is declared together with it (see [Where Resolutions Live](../conflict-resolution.md#where-resolutions-live)):
 
 ```scala sc-name:calc-resolved sc-compile-with:calc-lexer
 object CalcParser extends Parser:
