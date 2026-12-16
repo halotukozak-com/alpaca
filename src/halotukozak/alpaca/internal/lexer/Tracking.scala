@@ -53,12 +53,12 @@ object Tracking:
    * [[Tracking]] update per case field for which a `given` resolves at the
    * `lexer` call (see [[Tracking]] for the lookup),
    * followed by the fixed step every context needs regardless of what it
-   * tracks -- apply the rule body's context changes and record the lexeme
+   * tracks -- apply the rule body's context changes and record the lexeme in the [[LexerState]]
    * (see [[materializeImpl]]). Cursor advancement itself already happened
    * earlier, in `Lexer`, before this hook runs.
    */
   @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], String, Ctx) -> Ctx =
+    : (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
@@ -103,30 +103,31 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], String, Ctx) -> Ctx = {
+  ): (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx = {
     // the update of each field, `null` for a field that isn't tracked
     val updates = new Array[Tracking[Any] | Null](fieldNames.length)
     steps.foreach(step => updates(step.index) = step.update.asInstanceOf[Tracking[Any]])
 
-    (token, raw, ctx) => {
+    (token, ctx, state) => {
+      val raw = state.lastRawMatched
       val afterFields =
         if steps.isEmpty then ctx
         else
           val values = Array.better.tabulate(fieldNames.length): index =>
             val update = updates(index)
             if update == null then ctx.productElement(index) else update(raw, ctx.productElement(index))
-          m.fromProduct(Tuple.fromArray(values)).carryEngineStateFrom(ctx)
+          m.fromProduct(Tuple.fromArray(values))
 
       token match {
         case DefinedToken(info, modifyCtx, remapping) =>
-          val modified = modifyCtx(afterFields).carryEngineStateFrom(afterFields)
+          val modified = modifyCtx(afterFields, raw)
           // tracked fields keep their pre-match values, so the lexeme describes its token's start
           val values = Array.better.tabulate(fieldNames.length): index =>
             (if updates(index) == null then modified else ctx).productElement(index)
           val name = info.name.raw
-          modified.lastLexeme = Lexeme(
+          state.lastLexeme = Lexeme(
             name = name,
-            value = remapping(modified),
+            value = remapping(modified, raw),
             text = raw,
             fieldNames = fieldNames,
             fieldValues = values,
@@ -134,7 +135,7 @@ object Tracking:
           modified
 
         case IgnoredToken(_, modifyCtx) =>
-          modifyCtx(afterFields).carryEngineStateFrom(afterFields)
+          modifyCtx(afterFields, raw)
       }
     }
   }

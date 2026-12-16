@@ -26,9 +26,11 @@ import scala.quoted.*
  * the result through here. Contexts that still declare `var` fields keep working
  * unchanged (the assignment mutates in place and the same instance is returned).
  *
+ * They also get the raw text the token matched, which a rule's bound match reads.
+ *
  * @tparam Ctx the global context type
  */
-private[lexer] type CtxManipulation[Ctx <: LexerCtx] = Ctx => Ctx
+private[lexer] type CtxManipulation[Ctx <: LexerCtx] = (Ctx, String) => Ctx
 
 /**
  * Information about a token definition.
@@ -195,7 +197,7 @@ private[alpaca] final case class DefinedToken[
 ](
   @publicInBinary private[alpaca] info: TokenInfo,
   private[lexer] ctxManipulation: CtxManipulation[Ctx @uv],
-  private[lexer] remapping: Ctx => Value,
+  private[lexer] remapping: (Ctx, String) => Value,
 ) extends Token[Name, Ctx, Value]:
 
   @compileTimeOnly("`unapply` can only be used in a production of a `rule`")
@@ -236,12 +238,12 @@ private[alpaca] def RecoveredToken[Ctx <: LexerCtx](matched: String): IgnoredTok
   )
 
 // Function values shared by generated tokens, so the lexer macro doesn't emit the same lambda for every token.
-private val identityFunction: Any => Any = identity
+private val unchanged: (Any, String) => Any = (ctx, _) => ctx
 
 @publicInBinary private[alpaca] def unchangedCtx[Ctx <: LexerCtx]: CtxManipulation[Ctx] =
-  identityFunction.asInstanceOf[CtxManipulation[Ctx]]
-@publicInBinary private[alpaca] val discard: LexerCtx => Unit = _ => ()
-@publicInBinary private[alpaca] val rawMatched: LexerCtx => String = _.lastRawMatched
+  unchanged.asInstanceOf[CtxManipulation[Ctx]]
+@publicInBinary private[alpaca] val discard: (LexerCtx, String) => Unit = (_, _) => ()
+@publicInBinary private[alpaca] val rawMatched: (LexerCtx, String) => String = (_, raw) => raw
 
 @publicInBinary private[alpaca] object DefinedToken
 

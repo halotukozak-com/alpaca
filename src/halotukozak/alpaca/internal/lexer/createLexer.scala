@@ -73,9 +73,9 @@ import scala.reflect.NameTransformer
   val tokens = cases.foldLeft(List.empty[CompiledRule]):
     case (acc, CaseDef(tree, None, body)) =>
       // the bound match is the text the rule matched
-      def boundMatch(newCtx: Term): PartialFunction[Symbol, Term] =
+      def boundMatch(raw: Term): PartialFunction[Symbol, Term] =
         case bound if !tree.symbol.isNoSymbol && bound == tree.symbol =>
-          '{ ${ newCtx.asExprOf[Ctx] }.lastRawMatched }.asTerm
+          raw
 
       // whether `term` refers to the context or to the bound match, i.e. whether its remapping needs the new context
       def readsCtx(term: Term): Boolean =
@@ -146,14 +146,14 @@ import scala.reflect.NameTransformer
                 case '[result] =>
                   val remapping =
                     if readsCtx(value.asTerm) then
-                      createLambda[Ctx => result]:
-                        case (methSym, (newCtx: Term) :: Nil) =>
-                          val withNewCtx = replaceScope[Ctx](oldScope.symbol, newCtx)(boundMatch(newCtx))
+                      createLambda[(Ctx, String) => result]:
+                        case (methSym, (newCtx: Term) :: (raw: Term) :: Nil) =>
+                          val withNewCtx = replaceScope[Ctx](oldScope.symbol, newCtx)(boundMatch(raw))
                             .transformTerm(value.asTerm)(methSym)
                           rewriteCtxMutations(newCtx.symbol)(withNewCtx)(methSym)
                     // a value that ignores the context, e.g. `Token["Null"](null)`, gets a wildcard parameter,
                     // otherwise -Wunused:explicits reports the unused one at the user's call site
-                    else '{ (_: Ctx) => ${ value.asTerm.changeOwner(Symbol.spliceOwner).asExprOf[result] } }
+                    else '{ (_: Ctx, _: String) => ${ value.asTerm.changeOwner(Symbol.spliceOwner).asExprOf[result] } }
                   (
                     info = tokenInfo,
                     expr = '{
@@ -176,13 +176,13 @@ import scala.reflect.NameTransformer
           body match {
             case Block(statements, expr) =>
               val ctxManipulation = createLambda[CtxManipulation[Ctx]]:
-                case (methSym, (newCtx: Term) :: Nil) =>
+                case (methSym, (newCtx: Term) :: (raw: Term) :: Nil) =>
                   threadCtx[Ctx, Unit, Ctx](
                     methSym,
                     newCtx.asExprOf[Ctx],
                     oldScope.symbol,
                     Block(statements, Literal(UnitConstant())),
-                    boundMatch(newCtx),
+                    boundMatch(raw),
                   )((body, ctx) => '{ $body; $ctx }).asTerm
 
               extractSimple(ctxManipulation).lift(expr.asExprOf[TokenDef[ValidName, Ctx, Any]])

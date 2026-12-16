@@ -3,10 +3,6 @@ package alpaca
 
 import language.experimental.captureChecking
 
-// separation checking is off here: `private var lastLexeme` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
-
 import alpaca.internal.*
 import alpaca.internal.lexer.{IgnoredToken as _, Token as _, *}
 
@@ -175,28 +171,6 @@ transparent inline def ctx[Ctx <: AlpacaCtx: CtxScope.Of as scope]: Ctx = ${ ctx
  * A field whose type has a `given` [[Tracking]], like [[Line]] or [[Column]], is updated after every match.
  */
 trait LexerCtx extends Product, Selectable:
-  // Engine state. `private`, not `private[alpaca]`: private members aren't inherited, so a user context may have
-  // fields with the same names. The library reads and writes them through the `engine*` extensions in the companion.
-  private var lastLexeme: Lexeme[?, ?] | Null = compiletime.uninitialized
-  private var lastRawMatched: String = compiletime.uninitialized
-  private var input: CharSequence = compiletime.uninitialized
-
-  /**
-   * Propagates the engine-internal bookkeeping fields above from `prev` onto
-   * `this`, e.g. after a `copy()` produced a fresh instance for an immutable
-   * context field update. Used by macro-generated code (see `ctx` in
-   * `lexer.scala` and [[alpaca.internal.lexer.Tracking.materialize]]); user code
-   * never needs to call this.
-   *
-   * @note This is for internal use only and should not be called directly.
-   */
-  @publicInBinary
-  private[alpaca] def carryEngineStateFrom(prev: LexerCtx): this.type =
-    input = prev.input
-    lastRawMatched = prev.lastRawMatched
-    lastLexeme = prev.lastLexeme
-    this
-
   // inline, unlike a parser context's: `lexer` and `ErrorHandling.forLexer` rewrite an assignment while it is typed,
   // before this is inlined into the error, so an assignment anywhere else is reported then
   /** Not meant to be called: assigning a context field outside a lexer rule or handler is a compile error. */
@@ -204,21 +178,6 @@ trait LexerCtx extends Product, Selectable:
     compiletime.error("Lexer context fields can only be assigned inside a lexer rule or an error handler")
 
 object LexerCtx:
-
-  extension (ctx: LexerCtx) {
-
-    /** The input still to be tokenized. */
-    @publicInBinary private[alpaca] def input: CharSequence = ctx.input
-    @publicInBinary private[alpaca] def input_=(remaining: CharSequence): Unit = ctx.input = remaining
-
-    /** The raw string the last token matched. */
-    @publicInBinary private[alpaca] def lastRawMatched: String = ctx.lastRawMatched
-    @publicInBinary private[alpaca] def lastRawMatched_=(matched: String): Unit = ctx.lastRawMatched = matched
-
-    /** The last lexeme created. */
-    @publicInBinary private[alpaca] def lastLexeme: Lexeme[?, ?] | Null = ctx.lastLexeme
-    @publicInBinary private[alpaca] def lastLexeme_=(lexeme: Lexeme[?, ?] | Null): Unit = ctx.lastLexeme = lexeme
-  }
 
   /** Default error handler for any [[LexerCtx]]: stop at the first unrecognised character and report it. */
   given [Ctx <: LexerCtx] => ErrorHandling[Ctx] = ErrorHandling.stopping
