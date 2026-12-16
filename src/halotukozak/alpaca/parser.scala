@@ -19,7 +19,7 @@ import scala.quoted.*
  *
  * @tparam Ctx the parser context type
  */
-type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
+export internal.parser.Parser
 
 /**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
