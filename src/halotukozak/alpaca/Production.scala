@@ -7,7 +7,7 @@ import language.experimental.separationChecking
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.Token
 
-import scala.annotation.unused
+import scala.annotation.{compileTimeOnly, unused}
 
 // In its own file because an opaque type is transparent to the whole file that declares it.
 /**
@@ -19,7 +19,7 @@ opaque type Production = Null
 
 object Production:
 
-  extension (@unused inline first: Production) {
+  extension (@unused first: Production) {
 
     /**
      * Resolves the conflicts between this production or token and each of `others` in favour of `others`: the
@@ -31,8 +31,9 @@ object Production:
      * @param others the productions and tokens that win over this one
      * @return a conflict resolution rule
      */
-    inline infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused inline others: (Production | Token[?, ?, ?])*,
+    @compileTimeOnly("`after` can only be used inside Resolutions(...)")
+    infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
 
@@ -47,8 +48,9 @@ object Production:
      * @param others the productions and tokens this one wins over
      * @return a conflict resolution rule
      */
-    inline infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused inline others: (Production | Token[?, ?, ?])*,
+    @compileTimeOnly("`before` can only be used inside Resolutions(...)")
+    infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
   }
@@ -62,6 +64,6 @@ object Production:
    * @param symbols the symbols on the right-hand side of the production
    * @return a production reference
    */
-  inline def apply[ParserType <: parser.Parser[?]: ResolutionScope](@unused inline symbols: (Rule[?] | Token[?, ?, ?])*)
-    : Production =
+  @compileTimeOnly("`Production(...)` can only be used inside Resolutions(...)")
+  def apply[ParserType <: parser.Parser[?]: ResolutionScope](@unused symbols: (Rule[?] | Token[?, ?, ?])*): Production =
     null
