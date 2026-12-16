@@ -13,7 +13,7 @@ import halotukozak.regex.{Regex, RegexParseError, RegexParser, TokenMatcher}
 
 import java.util.concurrent.atomic.AtomicInteger
 import scala.annotation.unchecked.uncheckedVariance as uv
-import scala.annotation.{publicInBinary, unused}
+import scala.annotation.{compileTimeOnly, publicInBinary, unused}
 import scala.quoted.*
 
 /**
@@ -151,17 +151,19 @@ private[lexer] object TokenInfo:
 // $COVERAGE-ON$
 object Token:
 
-  extension (@unused inline first: Token[?, ?, ?]) {
+  extension (@unused first: Token[?, ?, ?]) {
 
     /** Resolves the conflicts between this token and each of `others` in favour of `others`; see [[Production.after]]. */
-    inline infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused inline others: (Production | Token[?, ?, ?])*,
+    @compileTimeOnly("`after` can only be used inside Resolutions(...)")
+    infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
 
     /** Resolves the conflicts between this token and each of `others` in favour of this one; see [[Production.before]]. */
-    inline infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused inline others: (Production | Token[?, ?, ?])*,
+    @compileTimeOnly("`before` can only be used inside Resolutions(...)")
+    infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
+      @unused others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
   }
@@ -196,13 +198,18 @@ private[alpaca] final case class DefinedToken[
   private[lexer] remapping: Ctx => Value,
 ) extends Token[Name, Ctx, Value]:
 
-  inline def unapply(@unused x: Any)(using @unused scope: ProductionScope): Option[LexemeTpe] =
+  @compileTimeOnly("`unapply` can only be used in a production of a `rule`")
+
+  def unapply(@unused x: Any)(using @unused scope: ProductionScope): Option[LexemeTpe] =
     null.asInstanceOf[Option[LexemeTpe]]
-  inline def List(using @unused scope: ProductionScope): PartialFunction[Any, List[LexemeTpe]] =
+  @compileTimeOnly("`List` can only be used in a production of a `rule`")
+  def List(using @unused scope: ProductionScope): PartialFunction[Any, List[LexemeTpe]] =
     null.asInstanceOf[PartialFunction[Any, List[LexemeTpe]]]
-  inline def Option(using @unused scope: ProductionScope): PartialFunction[Any, Option[LexemeTpe]] =
+  @compileTimeOnly("`Option` can only be used in a production of a `rule`")
+  def Option(using @unused scope: ProductionScope): PartialFunction[Any, Option[LexemeTpe]] =
     null.asInstanceOf[PartialFunction[Any, Option[LexemeTpe]]]
-  inline def SeparatedBy[Separator](using @unused scope: ProductionScope)
+  @compileTimeOnly("`SeparatedBy` can only be used in a production of a `rule`")
+  def SeparatedBy[Separator](using @unused scope: ProductionScope)
     : PartialFunction[Any, List[LexemeTpe | SepValue[Separator]]] =
     null.asInstanceOf[PartialFunction[Any, List[LexemeTpe | SepValue[Separator]]]]
 
