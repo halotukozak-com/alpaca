@@ -290,11 +290,11 @@ object LexerError:
    * returns are plain [[LexerError]]s.
    */
   final class Unhandled private[alpaca] (
-    unexpected: String,
-    fieldNames: Array[String]^{},
-    fieldValues: Array[Any]^{},
+    text: String,
+    names: Array[String]^{},
+    values: Array[Any]^{},
     private var input: CharSequence | Null,
-  ) extends LexerError(unexpected, fieldNames, fieldValues):
+  ) extends LexerError(text, names, values):
 
     /**
      * A copy of at most the next `n` characters of the input, starting with the unexpected one, fewer at its end.
