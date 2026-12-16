@@ -6,10 +6,10 @@ package parser
 // capture checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
 //   https://github.com/halotukozak-com/alpaca/issues/872
 
-import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
-import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
+import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
+import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
 import halotukozak.commons.Maybe
 
 import scala.NamedTuple.AnyNamedTuple
@@ -74,7 +74,7 @@ abstract class Parser[Ctx <: ParserCtx](
    * This method builds the parse table at compile time and uses it to
    * parse the input lexemes using an LR parsing algorithm.
    *
-   * @tparam R the result type
+   * @tparam R            the result type
    * @tparam LexemeFields the lexer context's fields, which the lexemes and the returned errors carry
    * @param lexemes the list of lexemes to parse
    * @return the value the root rule produced, or the errors met on the way, with the context either way; when the
