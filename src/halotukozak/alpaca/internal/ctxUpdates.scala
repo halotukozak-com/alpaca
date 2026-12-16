@@ -129,13 +129,6 @@ private[internal] def assignsCtx(using quotes: Quotes)(body: quotes.reflect.Term
  * in the first place: the real setter is used directly, the assignment
  * mutates in place, and this class leaves it untouched.
  *
- * A lexer context's engine-internal bookkeeping (`input`, `lastRawMatched`, `lastLexeme`) is
- * ''not'' preserved by a `case class`'s generated `copy()` — it only knows
- * about its own constructor fields. Each rewritten update therefore carries
- * it over explicitly (see `LexerCtx.carryEngineStateFrom`), so that e.g. a
- * bound match (`case x @ "..." => ctx.count += 1; ...x...`) still sees the
- * matched text correctly even after a mutation earlier in the same rule.
- *
  * This class also strips every plain `ctx.asInstanceOf[Facade]` cast left
  * over from typing a *read* of a real field (`ctx.count`, unlike a mutation,
  * never goes through `applyDynamic`, so the cast around its receiver survives
@@ -200,12 +193,6 @@ private[internal] def rewriteCtxMutations(using
       case targs => TypeApply(recv.select(copySym), targs.map(Inferred(_)))
     applied.appliedToArgs(args)
 
-  // only a lexer context has engine state; a parser context is just its fields
-  def carry(newCtx: Term, oldCtx: Term): Term =
-    if newCtx.tpe <:< TypeRepr.of[LexerCtx] then
-      '{ ${ newCtx.asExprOf[LexerCtx] }.carryEngineStateFrom(${ oldCtx.asExprOf[LexerCtx] }) }.asTerm
-    else newCtx
-
   val ctxRef = Ref(ctxVar)
   val aliases = scala.collection.mutable.Set(ctxVar)
 
@@ -225,11 +212,7 @@ private[internal] def rewriteCtxMutations(using
         transformTerm(rhs)(owner): Unit
         Literal(UnitConstant())
       case SetterCall(field, rhs) =>
-        // `carry` builds its result via a fresh `'{...}` quote, which re-homes the whole
-        // spliced-in subtree (including any lambda nested in `rhs`, e.g. `s.count(_ == '\n')`)
-        // to the ambient macro-body owner instead of `owner` -- confirmed under -Xcheck-macros
-        // ("Block contains definition with different owners"). changeOwner puts it back.
-        Assign(ctxRef, carry(copyWith(ctxRef, field, transformTerm(rhs)(owner)), ctxRef).changeOwner(owner))
+        Assign(ctxRef, copyWith(ctxRef, field, transformTerm(rhs)(owner)))
       case Cast(unwrap(inner)) if isCtxRef(inner) =>
         inner
       case Ident(_) if aliases(tree.symbol) =>

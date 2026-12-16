@@ -33,7 +33,7 @@ private val InPlaceLexer = lexer[VarCountCtx] {
 
 /**
  * Cost of assigning a context field in a lexer rule: the baseline with no assignment, a `val` field (a `copy` per
- * assignment, which also carries the lexer's engine state over) and a `var` field (mutated in place).
+ * assignment) and a `var` field (mutated in place).
  *
  * {{{
  * ./mill benchmarks.alpaca.runJmh LexerCtxAssignmentBenchmark -prof gc

@@ -51,12 +51,12 @@ object Tracking:
    * [[Tracking]] update per case field for which a `given` resolves at the
    * `lexer` call (see [[Tracking]] for the lookup),
    * followed by the fixed step every context needs regardless of what it
-   * tracks -- apply the rule body's context changes and record the lexeme
+   * tracks -- apply the rule body's context changes and record the lexeme in the [[LexerState]]
    * (see [[materializeImpl]]). Cursor advancement itself already happened
    * earlier, in `Lexer`, before this hook runs.
    */
   @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], String, Ctx) -> Ctx =
+    : (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
@@ -101,7 +101,7 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], String, Ctx) -> Ctx = {
+  ): (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx = {
     // the returned function is pure, so it keeps frozen arrays only; a lexeme holds `names` for the same reason
     val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
     // the update of each field, `null` for a field that isn't tracked
@@ -109,26 +109,27 @@ object Tracking:
     steps.foreach(step => built(step.index) = step.update.asInstanceOf[Tracking[Any]])
     val updates = caps.freeze(built)
 
-    (token, raw, ctx) => {
+    (token, ctx, state) => {
+      val raw = state.lastRawMatched
       val afterFields =
         if steps.isEmpty then ctx
         else
           val values = Array.better.tabulate(names.length): index =>
             val update = updates(index)
             if update == null then ctx.productElement(index) else update(raw, ctx.productElement(index))
-          m.fromProduct(Tuple.fromArray(values)).carryEngineStateFrom(ctx)
+          m.fromProduct(Tuple.fromArray(values))
 
       token match {
         case DefinedToken(info, modifyCtx, remapping) =>
-          val modified = modifyCtx(afterFields).carryEngineStateFrom(afterFields)
+          val modified = modifyCtx(afterFields, raw)
           // tracked fields keep their pre-match values, so the lexeme describes its token's start
           // frozen as it is built: under scoverage `caps.freeze` doesn't type check on a named array
           val values = caps.freeze(Array.better.tabulate(names.length): index =>
             (if updates(index) == null then modified else ctx).productElement(index))
           val name = info.name.raw
-          modified.lastLexeme = Lexeme(
+          state.lastLexeme = Lexeme(
             name = name,
-            value = remapping(modified),
+            value = remapping(modified, raw),
             text = raw,
             fieldNames = names,
             fieldValues = values,
@@ -136,7 +137,7 @@ object Tracking:
           modified
 
         case IgnoredToken(_, modifyCtx) =>
-          modifyCtx(afterFields).carryEngineStateFrom(afterFields)
+          modifyCtx(afterFields, raw)
       }
     }
   }

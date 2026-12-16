@@ -28,7 +28,7 @@ import scala.collection.mutable
 transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
   /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
   @publicInBinary private[alpaca] val tokens: Array[Token[?, Ctx, ?]]^{},
-  onTokenMatch: (Token[?, Ctx, ?], String, Ctx) -> Ctx,
+  onTokenMatch: (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx,
   initialCtx: () -> Ctx,
 )(using errorHandling: ErrorHandling[Ctx],
 ) extends Selectable:
@@ -65,51 +65,50 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
    */
   final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = {
     var globalCtx = initialCtx()
-    globalCtx.input = input match
+    val state = LexerState(input match
       case reader: LazyReader => reader
-      case _ => OffsetCharSequence(input)
+      case _ => OffsetCharSequence(input))
 
     val acc = mutable.ListBuffer.empty[Lexeme]
     val errors = mutable.ListBuffer.empty[LexerError]
     var stopped = false
 
-    while !globalCtx.input.isEmpty do {
-      val step: Step[Ctx] = matcher.matchAt(globalCtx.input, 0) match {
+    while !state.input.isEmpty do {
+      val step: Step[Ctx] = matcher.matchAt(state.input, 0) match {
         case m if m != null && m.end > 0 =>
-          val matchedStr = globalCtx.input.subSequence(0, m.end).toString
-          globalCtx.lastRawMatched = matchedStr
+          state.lastRawMatched = state.input.subSequence(0, m.end).toString
           val found = tokens(m.priority)
-          globalCtx.input = globalCtx.input.from(m.end)
+          state.input = state.input.from(m.end)
           Step.Matched(found)
 
         case _ =>
-          val cpLen = Character.charCount(Character.codePointAt(globalCtx.input, 0))
+          val cpLen = Character.charCount(Character.codePointAt(state.input, 0))
           val unexpected =
-            alpaca.LexerError[LexemeFields](globalCtx.input.subSequence(0, cpLen).toString, fieldNames, globalCtx)
-          val handled = errorHandling(globalCtx, new alpaca.Unmatched(unexpected, globalCtx.input))
+            alpaca.LexerError[LexemeFields](state.input.subSequence(0, cpLen).toString, fieldNames, globalCtx)
+          val handled = errorHandling(globalCtx, new alpaca.Unmatched(unexpected, state.input))
           globalCtx = handled.ctx
           handled.strategy match {
             case Strategy.SkipToNextMatch =>
               val skipped =
-                matcher.findFirst(globalCtx.input, cpLen).fold(cpLen)((firstMatching, _, _) => firstMatching)
-              val matchedStr = globalCtx.input.subSequence(0, skipped).toString
+                matcher.findFirst(state.input, cpLen).fold(cpLen)((firstMatching, _, _) => firstMatching)
+              val matchedStr = state.input.subSequence(0, skipped).toString
               // a handler assigns `var` fields in place, so keep the fields `unexpected` read before it
               errors += new alpaca.LexerError(matchedStr, fieldNames, unexpected.fieldValues).asInstanceOf[LexerError]
-              globalCtx.lastRawMatched = matchedStr
-              globalCtx.input = globalCtx.input.from(skipped)
+              state.lastRawMatched = matchedStr
+              state.input = state.input.from(skipped)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.SkipOne =>
               val matchedStr = unexpected.unexpected
               errors += unexpected
-              globalCtx.lastRawMatched = matchedStr
-              globalCtx.input = globalCtx.input.from(cpLen)
+              state.lastRawMatched = matchedStr
+              state.input = state.input.from(cpLen)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.Stop =>
               errors += unexpected
               stopped = true
-              globalCtx.input = ""
+              state.input = ""
               Step.Stopped
           }
       }
@@ -117,8 +116,8 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
       if !step.isStopped then
         val token = step.asToken
         // every step that matches stores its text in `lastRawMatched`
-        globalCtx = onTokenMatch(token, globalCtx.lastRawMatched, globalCtx)
-        if token.isInstanceOf[DefinedToken[?, Ctx, ?, ?]] then acc.addOne(globalCtx.lastLexeme.nn.asInstanceOf[Lexeme])
+        globalCtx = onTokenMatch(token, globalCtx, state)
+        if token.isInstanceOf[DefinedToken[?, Ctx, ?, ?]] then acc.addOne(state.lastLexeme.nn.asInstanceOf[Lexeme])
     }
 
     errors.toList match
@@ -134,7 +133,7 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
 
 /**
  * The outcome of one step of [[Lexer.tokenize]]: a token matched (or recovered), or a stop. Opaque over the token so
- * that a step allocates nothing; the matched text is the context's `lastRawMatched`.
+ * that a step allocates nothing; the matched text is the [[LexerState]]'s `lastRawMatched`.
  */
 opaque private type Step[Ctx <: LexerCtx] = Token[?, Ctx, ?] | Null
 
@@ -145,6 +144,14 @@ private object Step:
   extension [Ctx <: LexerCtx](step: Step[Ctx])
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
+
+/**
+ * The engine state of one `tokenize` call, kept out of the context so that a lexer context is just its fields: the
+ * input still to be tokenized, the text the last token matched, and the lexeme it produced.
+ */
+private[alpaca] final class LexerState(var input: CharSequence):
+  var lastRawMatched: String = ""
+  var lastLexeme: Lexeme[?, ?] | Null = null
 
 extension (input: CharSequence)
   private[alpaca] def from(pos: Int): CharSequence = input match
