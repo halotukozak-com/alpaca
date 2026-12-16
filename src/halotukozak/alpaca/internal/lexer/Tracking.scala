@@ -33,16 +33,13 @@ import halotukozak.commons.{containsOnly, toArrayOf}
  * fields meant for it, where a given for a common type like `Int` would reach
  * every field of that type.
  *
+ * An instance is a function of the raw text of the token just matched and the field's current value, which returns the
+ * field's new value.
+ *
  * @tparam Field the fragment field type
  */
 @implicitNotFound("No Tracking instance for the context fragment ${Field}")
-trait Tracking[Field]:
-  /**
-   * @param matched the raw text of the token just matched
-   * @param field   the fragment's current value
-   * @return the fragment's new value
-   */
-  def apply(matched: String, field: Field): Field
+trait Tracking[Field] extends ((String, Field) -> Field)
 
 object Tracking:
 
