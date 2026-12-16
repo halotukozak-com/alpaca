@@ -385,16 +385,16 @@ object Tables:
           // the receiver is read once and every argument is read, so each invalid reference is reported once; a rule
           // with an invalid side is skipped
           .flatMap:
-            case '{ ($after: alpaca.Production).after[`p`](${ Varargs(befores) }*)(using $_) } =>
+            case '{ ($after: alpaca.Production).after(${ Varargs(befores) }*)(using $_) } =>
               val afterKey = extractKey(after)
               befores.map(before => (extractKey(before), afterKey, Source(before.asTerm.pos)))
-            case '{ Token.after($after)[`p`](${ Varargs(befores) }*)(using $_) } =>
+            case '{ Token.after($after)(${ Varargs(befores) }*)(using $_) } =>
               val afterKey = extractKey(after)
               befores.map(before => (extractKey(before), afterKey, Source(before.asTerm.pos)))
-            case '{ ($before: alpaca.Production).before[`p`](${ Varargs(afters) }*)(using $_) } =>
+            case '{ ($before: alpaca.Production).before(${ Varargs(afters) }*)(using $_) } =>
               val beforeKey = extractKey(before)
               afters.map(after => (beforeKey, extractKey(after), Source(after.asTerm.pos)))
-            case '{ Token.before($before)[`p`](${ Varargs(afters) }*)(using $_) } =>
+            case '{ Token.before($before)(${ Varargs(afters) }*)(using $_) } =>
               val beforeKey = extractKey(before)
               afters.map(after => (beforeKey, extractKey(after), Source(after.asTerm.pos)))
             case other =>

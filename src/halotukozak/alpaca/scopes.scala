@@ -55,4 +55,4 @@ object ProductionScope:
  * @tparam ParserType the parser's singleton type
  */
 @implicitNotFound("`production`, `Production(...)`, `before` and `after` can only be used inside Resolutions(...)")
-opaque type ResolutionScope[ParserType <: internal.parser.Parser[?]] = Unit
+opaque type ResolutionScope[-ParserType <: internal.parser.Parser[?]] = Unit

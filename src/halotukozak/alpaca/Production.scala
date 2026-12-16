@@ -32,9 +32,8 @@ object Production:
      * @return a conflict resolution rule
      */
     @compileTimeOnly("`after` can only be used inside Resolutions(...)")
-    infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused others: (Production | Token[?, ?, ?])*,
-    ): ConflictResolution =
+    infix def after(@unused others: (Production | Token[?, ?, ?])*)(using @unused scope: ResolutionScope[Nothing])
+      : ConflictResolution =
       null.asInstanceOf[ConflictResolution]
 
     /**
@@ -49,9 +48,8 @@ object Production:
      * @return a conflict resolution rule
      */
     @compileTimeOnly("`before` can only be used inside Resolutions(...)")
-    infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
-      @unused others: (Production | Token[?, ?, ?])*,
-    ): ConflictResolution =
+    infix def before(@unused others: (Production | Token[?, ?, ?])*)(using @unused scope: ResolutionScope[Nothing])
+      : ConflictResolution =
       null.asInstanceOf[ConflictResolution]
   }
 
