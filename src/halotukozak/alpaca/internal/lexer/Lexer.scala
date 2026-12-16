@@ -145,14 +145,6 @@ private object Step:
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
 
-/**
- * The engine state of one `tokenize` call, kept out of the context so that a lexer context is just its fields: the
- * input still to be tokenized, the text the last token matched, and the lexeme it produced.
- */
-private[alpaca] final class LexerState(var input: CharSequence):
-  var lastRawMatched: String = ""
-  var lastLexeme: Lexeme[?, ?] | Null = null
-
 extension (input: CharSequence)
   private[alpaca] def from(pos: Int): CharSequence = input match
     case ocs: OffsetCharSequence => ocs.from(pos)
