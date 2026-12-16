@@ -6,10 +6,10 @@ package parser
 // capture checking is off here: it compiles, but fails in the scoverage build (`-coverage-out`)
 //   https://github.com/halotukozak-com/alpaca/issues/872
 
-import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
-import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
 import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
+import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
+import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
 import halotukozak.commons.Maybe
 
 import scala.NamedTuple.AnyNamedTuple
@@ -91,7 +91,7 @@ abstract class Parser[Ctx <: ParserCtx](
    * This method builds the parse table at compile time and uses it to
    * parse the input lexemes using an LR parsing algorithm.
    *
-   * @tparam R the result type
+   * @tparam R            the result type
    * @tparam LexemeFields the lexer context's fields, which the lexemes and the returned errors carry
    * @param lexemes the list of lexemes to parse
    * @return the value the root rule produced, or the errors met on the way, with the context either way; when the
@@ -181,35 +181,35 @@ abstract class Parser[Ctx <: ParserCtx](
   }
 
 // $COVERAGE-OFF$
-@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] = {
-  import quotes.reflect.*
-  given Diagnostics = Diagnostics()
-  val rules = TypeRepr
-    .of[P]
-    .typeSymbol
-    .declarations
-    .iterator
-    .map(_.tree)
-    .collect:
-      case rule: ValOrDefDef if rule.tpt.tpe <:< TypeRepr.of[Rule[?]] => rule
+@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] =
+  reporting {
+    import quotes.reflect.*
+    val rules = TypeRepr
+      .of[P]
+      .typeSymbol
+      .declarations
+      .iterator
+      .map(_.tree)
+      .collect:
+        case rule: ValOrDefDef if rule.tpt.tpe <:< TypeRepr.of[Rule[?]] => rule
 
-  val extractName: PartialFunction[Term, Seq[String]] =
-    case RuleCall(productions) =>
-      productions.flatMap:
-        case dropInlined(Lambda(_ :: Nil, dropInlined(NamedProductionCall((name, _))))) =>
-          name.asExprOf[String].value
-        case _ => None
+    val extractName: PartialFunction[Term, Seq[String]] =
+      case RuleCall(productions) =>
+        productions.flatMap:
+          case dropInlined(Lambda(_ :: Nil, dropInlined(NamedProductionCall((name, _))))) =>
+            name.asExprOf[String].value
+          case _ => None
 
-  val fields = rules
-    .flatMap:
-      case _: DefDef => Nil
-      case DefinitionRhs(_, rhs) => extractName.applyOrElse(rhs, _ => Nil)
-      case _ =>
-        error(show"Define resolutions as the last field of the parser.", Position.ofMacroExpansion)
-    .map(name => (name, TypeRepr.of[alpaca.Production]))
-    .toList
+    val fields = rules
+      .flatMap:
+        case _: DefDef => Nil
+        case DefinitionRhs(_, rhs) => extractName.applyOrElse(rhs, _ => Nil)
+        case _ =>
+          error(show"Define resolutions as the last field of the parser.", Position.ofMacroExpansion)
+      .map(name => (name, TypeRepr.of[alpaca.Production]))
+      .toList
 
-  (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType).runtimeChecked match
-    case ('[refinement], '[fields]) =>
-      '{ null.asInstanceOf[ProductionSelector { type Fields = fields } & refinement] }
-}
+    (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType).runtimeChecked match
+      case ('[refinement], '[fields]) =>
+        '{ null.asInstanceOf[ProductionSelector { type Fields = fields } & refinement] }
+  }

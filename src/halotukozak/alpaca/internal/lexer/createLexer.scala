@@ -21,9 +21,8 @@ import scala.reflect.NameTransformer
   rules: Expr[LexerScope.Of[Ctx] ?=> LexerDefinition[Ctx]],
   errorHandling: Expr[ErrorHandling[Ctx]],
 )(using quotes: Quotes,
-): Expr[Lexer[Ctx]] = {
+): Expr[Lexer[Ctx]] = reporting {
   import quotes.reflect.*
-  given diagnostics: Diagnostics = Diagnostics()
   val initialCtx = fromDefaults[Ctx]
   val mirror = Expr
     .summon[Mirror.ProductOf[Ctx]]
@@ -248,7 +247,7 @@ import scala.reflect.NameTransformer
   // inline def's expansion; the val this `lexer{...}` call is actually bound to is one owner hop
   // further up. Errors above are reported without aborting, so the lexer stays typed from all of its cases
   // and doesn't cascade; they only keep a partial grammar from being exported.
-  if !diagnostics.hasErrors then
+  if !summon[Diagnostics].hasErrors then
     JsonExport.maybeWrite(
       exportId(declaredName(Symbol.spliceOwner.owner)),
       "tokens",
