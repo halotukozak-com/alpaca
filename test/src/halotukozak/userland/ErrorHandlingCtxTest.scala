@@ -122,7 +122,7 @@ final class ErrorHandlingCtxTest extends AnyFunSuite with Matchers with LoneElem
 
   test("an ErrorHandling.forLexer handler must be a lambda") {
     val error = typeCheckErrors("""
-      val strategy: CtxScope.Of[NotesCtx] ?=> LexerError.Of[NotesCtx] => ErrorHandling.Strategy =
+      val strategy: CtxScope.Of[NotesCtx] ?=> Unmatched.Of[NotesCtx] => ErrorHandling.Strategy =
         _ => ErrorHandling.Strategy.Stop
       ErrorHandling.forLexer[NotesCtx](strategy)
     """).loneElement
