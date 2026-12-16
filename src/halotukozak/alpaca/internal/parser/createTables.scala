@@ -373,15 +373,6 @@ object Tables:
           if production == null then null else ConflictKey.Reduction(production)
         case '{ $_ : Token[name, ?, ?] } => ConflictKey.Shift(Printable(ValidName.from[name]))
 
-      // `before` and `after` are defined twice: in the companions of `Production` and of `Token`
-      def resolutionMethods(name: String): Set[Symbol] =
-        Set(TypeRepr.of[alpaca.Production.type], TypeRepr.of[Token.type]).flatMap(_.termSymbol.declaredMethod(name))
-
-      val afterMethods = resolutionMethods("after")
-      val beforeMethods = resolutionMethods("before")
-
-      def keyOf(term: Term) = extractKey(term.asExprOf[alpaca.Production | Token[?, ?, ?]])
-
       // each rule remembers the `.before(...)`/`.after(...)` argument it came from, so errors about it can point there;
       // kept in declaration order, so a cycle is searched from the first declared rule and reported at the one closing it
       val conflictResolutionTable = ConflictResolutionTable(
@@ -389,23 +380,27 @@ object Tables:
           // matched without the scope lambda, as the arguments may refer to its parameter
           .map(_.asTerm)
           .map:
-            case Lambda(List(_), body) => body
-            case other => other
+            case Lambda(List(_), body) => body.asExpr
+            case other => other.asExpr
           // the receiver is read once and every argument is read, so each invalid reference is reported once; a rule
           // with an invalid side is skipped
           .flatMap:
-            case Apply(Apply(TypeApply(Apply(method, receiver :: Nil), _), Typed(Repeated(others, _), _) :: Nil), _)
-                if afterMethods(method.symbol) =>
-              val afterKey = keyOf(receiver)
-              others.map(before => (keyOf(before), afterKey, Source(before.pos)))
-            case Apply(Apply(TypeApply(Apply(method, receiver :: Nil), _), Typed(Repeated(others, _), _) :: Nil), _)
-                if beforeMethods(method.symbol) =>
-              val beforeKey = keyOf(receiver)
-              others.map(after => (beforeKey, keyOf(after), Source(after.pos)))
+            case '{ ($after: alpaca.Production).after[`p`](${ Varargs(befores) }*)(using $_) } =>
+              val afterKey = extractKey(after)
+              befores.map(before => (extractKey(before), afterKey, Source(before.asTerm.pos)))
+            case '{ Token.after($after)[`p`](${ Varargs(befores) }*)(using $_) } =>
+              val afterKey = extractKey(after)
+              befores.map(before => (extractKey(before), afterKey, Source(before.asTerm.pos)))
+            case '{ ($before: alpaca.Production).before[`p`](${ Varargs(afters) }*)(using $_) } =>
+              val beforeKey = extractKey(before)
+              afters.map(after => (beforeKey, extractKey(after), Source(after.asTerm.pos)))
+            case '{ Token.before($before)[`p`](${ Varargs(afters) }*)(using $_) } =>
+              val beforeKey = extractKey(before)
+              afters.map(after => (beforeKey, extractKey(after), Source(after.asTerm.pos)))
             case other =>
               error(
                 show"Each conflict resolution must be a direct `x.before(...)` or `x.after(...)` call",
-                other.pos,
+                other.asTerm.pos,
               )
           .foldLeft(VectorMap.empty[ConflictKey, Map[ConflictKey, Source]]):
             case (table, (before: ConflictKey, after: ConflictKey, source)) =>
