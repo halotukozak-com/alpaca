@@ -4,9 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array.better.tabulate` calls `update` on an array whose capture set is `{}`
-//   https://github.com/halotukozak-com/alpaca/issues/872
+import language.experimental.separationChecking
 
 import scala.annotation.implicitNotFound
 import scala.compiletime.{constValueTuple, erasedValue, summonFrom}
@@ -107,6 +105,8 @@ object Tracking:
     // the update of each field, `null` for a field that isn't tracked
     val updates = new Array[Tracking[Any] | Null](fieldNames.length)
     steps.foreach(step => updates(step.index) = step.update.asInstanceOf[Tracking[Any]])
+    // a lexeme holds a pure array and `fieldNames` isn't one, so every lexeme shares this frozen copy
+    val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
 
     (token, raw, ctx) => {
       val afterFields =
@@ -128,8 +128,8 @@ object Tracking:
             name = name,
             value = remapping(modified),
             text = raw,
-            fieldNames = fieldNames,
-            fieldValues = values,
+            fieldNames = names,
+            fieldValues = caps.freeze(values),
           )
           modified
 
