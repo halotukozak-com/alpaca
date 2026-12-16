@@ -37,17 +37,6 @@ object LexerScope:
   type Of[Ctx0 <: LexerCtx] = LexerScope { type Ctx = Ctx0 }
 
 /**
- * Evidence that code runs inside an [[ErrorHandling.forLexer]] handler, where `ctx` and `peekInput` are available. Its
- * `Ctx` member is the lexer context type.
- */
-@implicitNotFound("`peekInput` can only be used inside `ErrorHandling.forLexer`")
-opaque type LexerErrorScope <: CtxScope & { type Ctx <: LexerCtx } = LexerCtx & { type Ctx <: LexerCtx }
-
-object LexerErrorScope:
-  /** The scope of an error handler of a lexer whose context type is `Ctx0`. */
-  type Of[Ctx0 <: LexerCtx] = LexerErrorScope { type Ctx = Ctx0 }
-
-/**
  * Evidence that code runs inside a production of a parser's `rule`, where `ctx` and the token and rule extractors
  * (`MyLexer.NUM(n)`, `Expr(e)`, `Expr.List(es)`) are available. Only `rule` binds one; its `Ctx` member is the parser
  * context type.

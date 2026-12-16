@@ -12,9 +12,9 @@ final case class NotesCtx(
   notes: List[String] = Nil,
 ) extends LexerCtx
 
-given ErrorHandling[NotesCtx] = ErrorHandling.forLexer: error =>
-  ctx.notes :+= s"${error.unexpected} on line ${error.line}"
-  if peekInput(1) == "#" then ErrorHandling.Strategy.SkipToNextMatch else ErrorHandling.Strategy.SkipOne
+given ErrorHandling[NotesCtx] = ErrorHandling.forLexer: unmatched =>
+  ctx.notes :+= s"${unmatched.error.unexpected} on line ${unmatched.error.line}"
+  if unmatched.peekInput(1) == "#" then ErrorHandling.Strategy.SkipToNextMatch else ErrorHandling.Strategy.SkipOne
 
 val NotesLexer = lexer[NotesCtx]:
   case "\n" => Token.Ignored

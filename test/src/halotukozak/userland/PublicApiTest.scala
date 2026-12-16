@@ -249,8 +249,8 @@ final class PublicApiTest extends AnyFunSuite with Matchers:
   test("the text peeked in ErrorHandling keeps its content after the callback") {
     var seen: String | Null = null
     case class RecordingCtx(n: Int = 0) extends LexerCtx
-    given ErrorHandling[RecordingCtx] = ErrorHandling.forLexer: _ =>
-      if seen == null then seen = peekInput(10)
+    given ErrorHandling[RecordingCtx] = ErrorHandling.forLexer: unmatched =>
+      if seen == null then seen = unmatched.peekInput(10)
       ErrorHandling.Strategy.SkipOne
     val Lexer = lexer[RecordingCtx]:
       case "a" => Token["A"]

@@ -164,16 +164,6 @@ transparent inline def ctx[Ctx <: AlpacaCtx: CtxScope.Of as scope]: Ctx = ${ ctx
 // $COVERAGE-ON$
 
 /**
- * A copy of at most the next `n` characters of the input, fewer at its end, inside an [[ErrorHandling.forLexer]]
- * handler. The first of them is the one no rule matched. Nothing is consumed.
- *
- * @param n the maximum number of characters to return
- * @throws IllegalArgumentException if `n` is negative
- */
-// `inline`, so the macro that threads `ctx` through the handler sees the scope unwrapped here, as in `ctx`
-inline def peekInput(n: Int)(using inline scope: LexerErrorScope): String = scope.ctx.peek(n)
-
-/**
  * The base of every lexer context: the state a lexer carries from one token to the next, read and assigned as `ctx`
  * in rule bodies, and snapshotted into every lexeme and [[LexerError]].
  *
@@ -216,10 +206,6 @@ trait LexerCtx extends Product, Selectable:
 object LexerCtx:
 
   extension (ctx: LexerCtx) {
-
-    @publicInBinary private[alpaca] def peek(n: Int): String =
-      require(n >= 0, s"peekInput length must be non-negative, got $n")
-      ctx.input.subSequence(0, math.min(n, ctx.input.length)).toString
 
     /** The input still to be tokenized. */
     @publicInBinary private[alpaca] def input: CharSequence = ctx.input
@@ -310,6 +296,29 @@ object LexerError:
     : LexerError withFields CtxFields =
     new LexerError(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement))
       .asInstanceOf[LexerError withFields CtxFields]
+
+/**
+ * Input no rule matched, as an [[ErrorHandling.forLexer]] handler gets it: the error, and a look at what follows.
+ *
+ * It is a capability, so with capture checking it can't be kept after the handler returns, as the input moves on.
+ *
+ * @param error what `tokenize` reports for the input, unless the handler skips more than the one character
+ */
+final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence)
+  extends caps.SharedCapability:
+  /**
+   * A copy of at most the next `n` characters of the input, fewer at its end. The first of them is the one no rule
+   * matched. Nothing is consumed.
+   *
+   * @throws IllegalArgumentException if `n` is negative
+   */
+  def peekInput(n: Int): String =
+    require(n >= 0, s"peekInput length must be non-negative, got $n")
+    input.subSequence(0, math.min(n, input.length)).toString
+
+object Unmatched:
+  /** Unmatched input of a lexer whose context type is `Ctx`. */
+  type Of[Ctx] = Unmatched[LexerError.Of[Ctx]]
 
 /**
  * Thrown by `getOrThrow` on a lexer [[Result]] when some input did not match a token.
