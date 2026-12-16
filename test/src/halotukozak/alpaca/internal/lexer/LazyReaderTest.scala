@@ -2,7 +2,7 @@ package halotukozak
 package alpaca.internal.lexer
 
 import halotukozak.alpaca.internal.lexer.LazyReader
-import halotukozak.alpaca.{ctx, lexer, withLazyReader, ErrorHandling, LexerCtx, LexerError, Result, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, ErrorHandling, LexerCtx, LexerError, Result, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 import java.io.StringReader
