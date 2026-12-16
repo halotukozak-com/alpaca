@@ -164,34 +164,35 @@ abstract class Parser[Ctx <: ParserCtx](
   }
 
 // $COVERAGE-OFF$
-@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] = reporting {
-  import quotes.reflect.*
-  val rules = TypeRepr
-    .of[P]
-    .typeSymbol
-    .declarations
-    .iterator
-    .map(_.tree)
-    .collect:
-      case rule: ValOrDefDef if rule.tpt.tpe <:< TypeRepr.of[Rule[?]] => rule
+@publicInBinary private[alpaca] def productionImpl[P <: Parser[?]: Type](using Quotes): Expr[ProductionSelector] =
+  reporting {
+    import quotes.reflect.*
+    val rules = TypeRepr
+      .of[P]
+      .typeSymbol
+      .declarations
+      .iterator
+      .map(_.tree)
+      .collect:
+        case rule: ValOrDefDef if rule.tpt.tpe <:< TypeRepr.of[Rule[?]] => rule
 
-  val extractName: PartialFunction[Term, Seq[String]] =
-    case RuleCall(productions) =>
-      productions.flatMap:
-        case dropInlined(Lambda(_ :: Nil, dropInlined(NamedProductionCall((name, _))))) =>
-          name.asExprOf[String].value
-        case _ => None
+    val extractName: PartialFunction[Term, Seq[String]] =
+      case RuleCall(productions) =>
+        productions.flatMap:
+          case dropInlined(Lambda(_ :: Nil, dropInlined(NamedProductionCall((name, _))))) =>
+            name.asExprOf[String].value
+          case _ => None
 
-  val fields = rules
-    .flatMap:
-      case _: DefDef => Nil
-      case DefinitionRhs(_, rhs) => extractName.applyOrElse(rhs, _ => Nil)
-      case _ =>
-        error(show"Define resolutions as the last field of the parser.", Position.ofMacroExpansion)
-    .map(name => (name, TypeRepr.of[alpaca.Production]))
-    .toList
+    val fields = rules
+      .flatMap:
+        case _: DefDef => Nil
+        case DefinitionRhs(_, rhs) => extractName.applyOrElse(rhs, _ => Nil)
+        case _ =>
+          error(show"Define resolutions as the last field of the parser.", Position.ofMacroExpansion)
+      .map(name => (name, TypeRepr.of[alpaca.Production]))
+      .toList
 
-  (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType).runtimeChecked match
-    case ('[refinement], '[fields]) =>
-      '{ null.asInstanceOf[ProductionSelector { type Fields = fields } & refinement] }
-}
+    (refinementTpeFrom(fields).asType, fieldsTpeFrom(fields).asType).runtimeChecked match
+      case ('[refinement], '[fields]) =>
+        '{ null.asInstanceOf[ProductionSelector { type Fields = fields } & refinement] }
+  }
