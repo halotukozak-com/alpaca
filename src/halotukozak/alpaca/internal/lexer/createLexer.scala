@@ -56,6 +56,14 @@ import scala.reflect.NameTransformer
       field.pos.getOrElse(Position.ofMacroExpansion),
     )
 
+  // most rules never read the matched text, and -Wunused:explicits would report the generated parameter at the
+  // user's call site
+  def usingRaw[T: Type](raw: Term)(body: Expr[T])(owner: Symbol): Term =
+    '{
+      val _ = ${ raw.asExprOf[String] }
+      $body
+    }.asTerm.changeOwner(owner)
+
   val (oldScope, cases) = rules.asTerm match
     case dropInlined(Lambda(oldScope :: Nil, dropInlined(Lambda(_, Match(_, cases))))) => (oldScope, cases)
     case other =>
@@ -150,7 +158,9 @@ import scala.reflect.NameTransformer
                         case (methSym, (newCtx: Term) :: (raw: Term) :: Nil) =>
                           val withNewCtx = replaceScope[Ctx](oldScope.symbol, newCtx)(boundMatch(raw))
                             .transformTerm(value.asTerm)(methSym)
-                          rewriteCtxMutations(newCtx.symbol)(withNewCtx)(methSym)
+                          usingRaw[result](raw)(rewriteCtxMutations(newCtx.symbol)(withNewCtx)(methSym).asExprOf[result])(
+                            methSym,
+                          )
                     // a value that ignores the context, e.g. `Token["Null"](null)`, gets a wildcard parameter,
                     // otherwise -Wunused:explicits reports the unused one at the user's call site
                     else '{ (_: Ctx, _: String) => ${ value.asTerm.changeOwner(Symbol.spliceOwner).asExprOf[result] } }
@@ -177,13 +187,14 @@ import scala.reflect.NameTransformer
             case Block(statements, expr) =>
               val ctxManipulation = createLambda[CtxManipulation[Ctx]]:
                 case (methSym, (newCtx: Term) :: (raw: Term) :: Nil) =>
-                  threadCtx[Ctx, Unit, Ctx](
+                  val threaded = threadCtx[Ctx, Unit, Ctx](
                     methSym,
                     newCtx.asExprOf[Ctx],
                     oldScope.symbol,
                     Block(statements, Literal(UnitConstant())),
                     boundMatch(raw),
-                  )((body, ctx) => '{ $body; $ctx }).asTerm
+                  )((body, ctx) => '{ $body; $ctx })
+                  usingRaw[Ctx](raw)(threaded)(methSym)
 
               extractSimple(ctxManipulation).lift(expr.asExprOf[TokenDef[ValidName, Ctx, Any]])
             case _ => None
