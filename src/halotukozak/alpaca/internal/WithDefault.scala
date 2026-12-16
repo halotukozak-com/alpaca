@@ -27,7 +27,7 @@ private[alpaca] trait withDefaultLowImplicitPriority:
    * @tparam Provided the type that was explicitly provided
    * @tparam Fallback the default type (ignored)
    */
-  inline given useProvided[Provided, Fallback]: (Provided withDefault Fallback) = new (Provided withDefault Fallback)
+  given useProvided[Provided, Fallback]: (Provided withDefault Fallback) = new (Provided withDefault Fallback)
 
 object withDefault extends withDefaultLowImplicitPriority:
 
@@ -36,4 +36,4 @@ object withDefault extends withDefaultLowImplicitPriority:
    *
    * @tparam Fallback the default type to use
    */
-  inline given useDefault[Fallback]: (Fallback withDefault Fallback) = new (Fallback withDefault Fallback)
+  given useDefault[Fallback]: (Fallback withDefault Fallback) = new (Fallback withDefault Fallback)

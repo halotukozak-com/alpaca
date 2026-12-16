@@ -19,7 +19,7 @@ import scala.quoted.*
  *
  * @tparam Ctx the parser context type
  */
-type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
+export internal.parser.Parser
 
 /**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
@@ -220,9 +220,6 @@ trait ParserCtx extends Product, Selectable:
   def applyDynamic(@unused name: String)(@unused args: Any*): Any = throw UnsupportedOperationException(name)
 
 object ParserCtx:
-
-  /** Default error handler for any [[ParserCtx]]: stop at the first input that does not match the grammar. */
-  given [Ctx <: ParserCtx] => ErrorHandling[Ctx] = ErrorHandling.stopping
 
   /** A parser context with no state: the context of `extends Parser` without a type argument. */
   final case class Empty(

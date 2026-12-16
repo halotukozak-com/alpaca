@@ -91,7 +91,7 @@ object ErrorHandling:
   private val stop = ErrorHandling[AlpacaCtx]((ctx, _) => (strategy = Strategy.Stop, ctx = ctx))
 
   /** Stops at the first error: what a lexer or parser does without a handler for its context. */
-  private[alpaca] def stopping[Ctx <: AlpacaCtx]: ErrorHandling[Ctx] = stop.asInstanceOf[ErrorHandling[Ctx]]
+  given stopping: [Ctx <: AlpacaCtx] => ErrorHandling[Ctx] = stop.asInstanceOf[ErrorHandling[Ctx]]
 
   /** What to do with input that is not accepted: one character for the lexer, one lexeme for the parser. */
   enum Strategy:

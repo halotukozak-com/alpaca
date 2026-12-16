@@ -68,9 +68,8 @@ object Tables:
 // $COVERAGE-OFF$
 @publicInBinary private[parser] def createTablesImpl[Ctx <: ParserCtx: Type](
   using quotes: Quotes,
-): Expr[(parseTable: RuntimeTable[Ctx], initialCtx: () => Ctx)] = {
+): Expr[(parseTable: RuntimeTable[Ctx], initialCtx: () => Ctx)] = reporting {
   import quotes.reflect.*
-  given Diagnostics = Diagnostics()
   val initialCtx = fromDefaults[Ctx]
   val parserSymbol = Symbol.spliceOwner.owner.owner
   val parserTpe = parserSymbol.typeRef

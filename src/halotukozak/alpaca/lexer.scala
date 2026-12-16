@@ -220,9 +220,6 @@ object LexerCtx:
     @publicInBinary private[alpaca] def lastLexeme_=(lexeme: Lexeme[?, ?] | Null): Unit = ctx.lastLexeme = lexeme
   }
 
-  /** Default error handler for any [[LexerCtx]]: stop at the first unrecognised character and report it. */
-  given [Ctx <: LexerCtx] => ErrorHandling[Ctx] = ErrorHandling.stopping
-
   /**
    * A lexer context with no fields, so lexemes and errors carry no position. Use it when you need neither line nor
    * column tracking.
