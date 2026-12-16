@@ -4,7 +4,6 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-import language.experimental.separationChecking
 
 // separation checking is off here: `private var offset` is a mutable variable in a class that does not extend
 //   `Stateful` or `Mutable`

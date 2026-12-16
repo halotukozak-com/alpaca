@@ -12,6 +12,9 @@ import scala.annotation.publicInBinary
 import scala.deriving.Mirror
 import halotukozak.commons.{containsOnly, toArrayOf}
 
+/** What `Lexer` runs after every match; an alias, because a `^` written at a call site needs capture checking there. */
+private[alpaca] type OnTokenMatch[Ctx <: LexerCtx] = (Token[?, Ctx, ?], Ctx, LexerState^) -> Ctx
+
 /**
  * A per-token update for a single lexer-context field (a "fragment" such as
  * [[Line]] or [[Column]]).
@@ -55,8 +58,7 @@ object Tracking:
    * (see [[materializeImpl]]). Cursor advancement itself already happened
    * earlier, in `Lexer`, before this hook runs.
    */
-  @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
+  @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]: OnTokenMatch[Ctx] =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
@@ -101,7 +103,7 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx = {
+  ): OnTokenMatch[Ctx] = {
     // the returned function is pure, so it keeps frozen arrays only; a lexeme holds `names` for the same reason
     val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
     // the update of each field, `null` for a field that isn't tracked

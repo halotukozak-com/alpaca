@@ -28,7 +28,7 @@ final class LexerError private[alpaca] (
   type Fields <: AnyNamedTuple
 
   /** Backs context field selection by name (`error.NAME`); not meant to be called directly. */
-  final def selectDynamic(name: String): Any = contextField(fieldNames, fieldValues, name)
+  def selectDynamic(name: String): Any = contextField(fieldNames, fieldValues, name)
 
   /** A readable description, e.g. `Unexpected character '@'`. */
   def message: String = {
@@ -46,7 +46,7 @@ final class LexerError private[alpaca] (
   override def hashCode: Int = (unexpected, fieldNames.toSeq, fieldValues.toSeq).##
 
   override def toString: String =
-    (unexpected +: fieldNames.lazyZip(fieldValues).map((name, value) => s"$name = ${String.valueOf(value)}"))
+    (unexpected +: fieldNames.indices.map(i => s"${fieldNames(i)} = ${String.valueOf(fieldValues(i))}"))
       .mkString("LexerError(", ", ", ")")
 
 object LexerError:
@@ -60,9 +60,9 @@ object LexerError:
       case Result.Failure(_, _, errors) => throw LexerException(errors)
 
   /** An error for `unexpected`, with `ctx`'s fields as they are before it. */
-  private[alpaca] def apply[CtxFields <: AnyNamedTuple](unexpected: String, fieldNames: Array[String], ctx: LexerCtx)
+  private[alpaca] def apply[CtxFields <: AnyNamedTuple](unexpected: String, fieldNames: Array[String]^{}, ctx: LexerCtx)
     : LexerError withFields CtxFields =
-    new LexerError(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement))
+    new LexerError(unexpected, fieldNames, caps.freeze(Array.better.tabulate(ctx.productArity)(ctx.productElement)))
       .asInstanceOf[LexerError withFields CtxFields]
 
 /**

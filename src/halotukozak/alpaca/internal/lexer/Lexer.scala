@@ -6,10 +6,6 @@ package lexer
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-// separation checking is off here: `class Lexer needs to extend Capability since it has a field fieldNames with any in
-//   its type`
-//   https://github.com/halotukozak-com/alpaca/issues/872
-
 import halotukozak.alpaca.ErrorHandling.Strategy
 import halotukozak.regex.TokenMatcher
 
@@ -26,10 +22,10 @@ import scala.collection.mutable
  *
  * @tparam Ctx the global context type
  */
-transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
+abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
   /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
   @publicInBinary private[alpaca] val tokens: Array[Token[?, Ctx, ?]]^{},
-  onTokenMatch: (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx,
+  onTokenMatch: OnTokenMatch[Ctx],
   initialCtx: () -> Ctx,
 )(using errorHandling: ErrorHandling[Ctx],
 ) extends Selectable:
@@ -130,7 +126,7 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
   @publicInBinary
   private[alpaca] def matcher: TokenMatcher
 
-  private val fieldNames: Array[String]^{} = initialCtx().productElementNames.toArray
+  private val fieldNames: Array[String]^{} = caps.freeze(initialCtx().productElementNames.toArray)
 
 /**
  * The outcome of one step of [[Lexer.tokenize]]: a token matched (or recovered), or a stop. Opaque over the token so
