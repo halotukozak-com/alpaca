@@ -55,6 +55,20 @@ jobs:
           key: ${{ runner.os }}-mill-${{ hashFiles('build.mill') }}
           restore-keys: |
             ${{ runner.os }}-mill-
+      # Maven Central now and then answers 429 to the shared runner addresses, most often right after a new release is
+      # pinned; a pause and another try beat a red job. The cache is only saved by a job that succeeds, so a failed
+      # download is repeated by the next run as well.
+      - name: Fetch dependencies
+        run: |
+          for attempt in 1 2 3 4; do
+            ./mill jvm.resolvedMvnDeps 2>&1 | tee "$RUNNER_TEMP/fetch.log"
+            [ "${PIPESTATUS[0]}" -eq 0 ] && exit 0
+            # only a download that failed is worth repeating; anything else would fail the same way again
+            grep -qE 'HTTP (429|5[0-9]{2})|timed out|Connection (reset|refused)' "$RUNNER_TEMP/fetch.log" || exit 1
+            echo "::warning::Fetching dependencies failed (attempt $attempt of 4)"
+            sleep $((attempt * 45))
+          done
+          exit 1
       # Doc generation is only wired up for the jvm module.
       - name: Generate docs
         run: ./mill jvm.docJar
@@ -119,6 +133,20 @@ jobs:
             ${{ runner.os }}-mill-${{ matrix.platform }}-
             ${{ runner.os }}-mill-
 
+      # Maven Central now and then answers 429 to the shared runner addresses, most often right after a new release is
+      # pinned; a pause and another try beat a red job. The cache is only saved by a job that succeeds, so a failed
+      # download is repeated by the next run as well.
+      - name: Fetch dependencies
+        run: |
+          for attempt in 1 2 3 4; do
+            ./mill ${{ matrix.platform }}.resolvedMvnDeps + ${{ matrix.platform }}.test.resolvedMvnDeps 2>&1 | tee "$RUNNER_TEMP/fetch.log"
+            [ "${PIPESTATUS[0]}" -eq 0 ] && exit 0
+            # only a download that failed is worth repeating; anything else would fail the same way again
+            grep -qE 'HTTP (429|5[0-9]{2})|timed out|Connection (reset|refused)' "$RUNNER_TEMP/fetch.log" || exit 1
+            echo "::warning::Fetching dependencies failed (attempt $attempt of 4)"
+            sleep $((attempt * 45))
+          done
+          exit 1
       - name: Compile
         run: ./mill ${{ matrix.platform }}.compile
       - name: Compile tests
