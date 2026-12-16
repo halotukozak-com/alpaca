@@ -181,23 +181,23 @@ MyLexer.tokenize("abc @def") match
   case Result.Success(_, _) => ()
 ```
 
-The handler is given the `LexerError` for the unmatched character, which carries the context's fields with their types, so it can choose per character. A parser's handler is built the same way, with `ErrorHandling.forParser`:
+The handler is given an `Unmatched`: its `error` is the `LexerError` for the unmatched character, which carries the context's fields with their types, so it can choose per character. A parser's handler is built the same way, with `ErrorHandling.forParser`:
 
 ```scala
 import halotukozak.alpaca.*
 
 // Skip unrecognized characters on the first line, stop on any later one
-given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
-  if error.line > 1 then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
+given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: unmatched =>
+  if unmatched.error.line > 1 then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 ```
 
-To look past the unmatched character, call `ctx.peek(n)`: it returns at most the next `n` characters of the input, starting with that character. Here a stray character is skipped, but a comment that is never closed stops the lexer:
+To look past the unmatched character, call `unmatched.peekInput(n)`: it returns at most the next `n` characters of the input, starting with that character, and consumes nothing. An `Unmatched` is a capability, so with capture checking it cannot be kept after the handler returns. Here a stray character is skipped, but a comment that is never closed stops the lexer:
 
 ```scala
 import halotukozak.alpaca.*
 
-given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-  if ctx.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
+given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: unmatched =>
+  if unmatched.peekInput(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 
 val MyLexer = lexer:
   case "/\\*([^*]|\\*+[^*/])*\\*+/" => Token.Ignored
@@ -220,9 +220,9 @@ import halotukozak.alpaca.*
 
 case class CountingCtx(line: Line = Line.Start, skipped: Int = 0) extends LexerCtx
 
-given ErrorHandling[CountingCtx] = ErrorHandling.forLexer: error =>
+given ErrorHandling[CountingCtx] = ErrorHandling.forLexer: unmatched =>
   ctx.skipped += 1
-  if ctx.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
+  if unmatched.peekInput(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 
 val CountingLexer = lexer[CountingCtx]:
   case "[a-z]+" => Token["WORD"]

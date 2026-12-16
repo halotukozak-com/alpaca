@@ -182,20 +182,6 @@ trait LexerCtx extends Product, Selectable:
   private var input: CharSequence = compiletime.uninitialized
 
   /**
-   * A copy of at most the next `n` characters of the input still to be tokenized, fewer at its end.
-   *
-   * Meant for a custom [[ErrorHandling]] instance to look at what failed to match any token rule, e.g. to pick a
-   * recovery strategy based on what comes next. Only the requested characters are read and copied, and the result is
-   * safe to keep after the callback returns.
-   *
-   * @param n the maximum number of characters to return
-   * @throws IllegalArgumentException if `n` is negative
-   */
-  final def peek(n: Int): String =
-    require(n >= 0, s"peek length must be non-negative, got $n")
-    input.subSequence(0, math.min(n, input.length)).toString
-
-  /**
    * Propagates the engine-internal bookkeeping fields above from `prev` onto
    * `this`, e.g. after a `copy()` produced a fresh instance for an immutable
    * context field update. Used by macro-generated code (see `ctx` in
@@ -310,6 +296,29 @@ object LexerError:
     : LexerError withFields CtxFields =
     new LexerError(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement))
       .asInstanceOf[LexerError withFields CtxFields]
+
+/**
+ * Input no rule matched, as an [[ErrorHandling.forLexer]] handler gets it: the error, and a look at what follows.
+ *
+ * It is a capability, so with capture checking it can't be kept after the handler returns, as the input moves on.
+ *
+ * @param error what `tokenize` reports for the input, unless the handler skips more than the one character
+ */
+final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence)
+  extends caps.SharedCapability:
+  /**
+   * A copy of at most the next `n` characters of the input, fewer at its end. The first of them is the one no rule
+   * matched. Nothing is consumed.
+   *
+   * @throws IllegalArgumentException if `n` is negative
+   */
+  def peekInput(n: Int): String =
+    require(n >= 0, s"peekInput length must be non-negative, got $n")
+    input.subSequence(0, math.min(n, input.length)).toString
+
+object Unmatched:
+  /** Unmatched input of a lexer whose context type is `Ctx`. */
+  type Of[Ctx] = Unmatched[LexerError.Of[Ctx]]
 
 /**
  * Thrown by `getOrThrow` on a lexer [[Result]] when some input did not match a token.

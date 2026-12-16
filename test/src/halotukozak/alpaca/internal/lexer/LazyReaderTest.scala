@@ -2,7 +2,7 @@ package halotukozak
 package alpaca.internal.lexer
 
 import halotukozak.alpaca.internal.lexer.LazyReader
-import halotukozak.alpaca.{ctx, lexer, withLazyReader, ErrorHandling, LexerCtx, LexerError, Result, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, ErrorHandling, LexerCtx, LexerError, Result, Token}
 import org.scalatest.funsuite.AnyFunSuite
 
 import java.io.StringReader
@@ -136,10 +136,10 @@ final class LazyReaderTest extends AnyFunSuite:
       assert(Lexer.tokenize(lazyReader).getOrThrow.map(_.text) == Lexer.tokenize(input).getOrThrow.map(_.text))
   }
 
-  test("lexer errors and peek past the compaction threshold are the same as for the String") {
+  test("lexer errors and peekInput past the compaction threshold are the same as for the String") {
     var peeked = List.empty[String]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-      peeked = peeked :+ ctx.peek(5)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: unmatched =>
+      peeked = peeked :+ unmatched.peekInput(5)
       ErrorHandling.Strategy.SkipOne
 
     val Lexer = lexer:
