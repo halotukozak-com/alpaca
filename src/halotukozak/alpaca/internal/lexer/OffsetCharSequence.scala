@@ -4,25 +4,20 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `private var offset` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
+import language.experimental.separationChecking
 
 /**
- * A mutable CharSequence wrapper that makes text advancement O(1).
+ * A view of the rest of a CharSequence, which makes advancing past a token O(1).
  *
- * Instead of creating a new String via `subSequence` each time the lexer
- * advances past a token (which copies O(remaining) characters), this class
- * simply increments an internal offset. All CharSequence methods account
- * for the offset transparently.
+ * A `String.subSequence` per token would copy all the remaining characters; this class only moves an offset into the
+ * same underlying text.
  *
  * @param underlying the original input string
- * @param offset     the current logical start position (advanced by `from`)
+ * @param offset     where the view starts
  */
 private[alpaca] final class OffsetCharSequence(
   private val underlying: CharSequence,
-  private var offset: Int = 0,
+  private val offset: Int = 0,
 ) extends CharSequence:
 
   def length: Int = underlying.length - offset
@@ -32,17 +27,7 @@ private[alpaca] final class OffsetCharSequence(
   def subSequence(start: Int, end: Int): CharSequence =
     underlying.subSequence(start + offset, end + offset)
 
-  /**
-   * Advances the logical start position by `count` characters.
-   *
-   * This is an O(1) operation that mutates the offset in place,
-   * avoiding the O(remaining) cost of `String.subSequence`.
-   *
-   * @param count number of characters to skip
-   * @return this instance (for fluent use)
-   */
-  def from(count: Int): OffsetCharSequence =
-    offset += count
-    this
+  /** The view without its first `count` characters; this one is left as it is. */
+  def from(count: Int): OffsetCharSequence = OffsetCharSequence(underlying, offset + count)
 
   override def toString: String = underlying.subSequence(offset, underlying.length).toString
