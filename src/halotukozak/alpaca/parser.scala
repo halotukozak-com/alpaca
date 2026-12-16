@@ -156,7 +156,7 @@ sealed trait Rule[Value]:
  * `error.unexpected.map(_.line)`, or `error.last.map(_.line)` at the end of the input. In a signature, write that type
  * as `MyLexer.ParserError`; plain `ParserError` is an error over any lexemes, without their fields.
  */
-sealed abstract class ParserError:
+sealed abstract class ParserError extends AlpacaError:
   /** The lexer context's fields, which the lexemes carry. */
   type Fields <: AnyNamedTuple
 
@@ -170,7 +170,7 @@ sealed abstract class ParserError:
   val last: Option[Lexeme[?, ?] withFields Fields]
 
   /** A readable description, e.g. `Unexpected PLUS "+". Expected one of: Num`. */
-  def message: String = {
+  override def message: String = {
     def describe(lexeme: Lexeme[?, ?]): Shown = show"""${Printable(lexeme.name)} "${Printable(lexeme.text)}""""
 
     val what = unexpected match
@@ -208,20 +208,6 @@ object ParserError:
 
   /** The type of [[EndOfInput]], for matching on the elements of [[ParserError.expected]]. */
   type EndOfInput = EndOfInput.type
-
-  extension [Ctx, Value](result: Result[Ctx, ParserError, Value])
-    /** The value; throws the errors as a [[ParserException]] if parsing failed. */
-    def getOrThrow: Value = result match
-      case Result.Success(_, value) => value
-      case Result.Failure(_, _, errors) => throw ParserException(errors)
-
-/**
- * Thrown by `getOrThrow` on a parse [[Result]] when parsing failed.
- *
- * @param errors the errors the parser reported, in input order
- */
-final class ParserException private[alpaca] (val errors: ::[ParserError])
-  extends RuntimeException(errors.map(_.message).mkString("\n"))
 
 /**
  * The base of every parser context: state carried through a parse, such as a symbol table, read and assigned as

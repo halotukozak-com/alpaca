@@ -35,7 +35,7 @@ final class ParseTableRuntimeTest extends AnyFunSuite with Matchers with LoneEle
     result shouldBe 6
   }
 
-  private def errorsOf[E](result: Result[?, E, ?]): List[E] = result match
+  private def errorsOf[E <: AlpacaError](result: Result[?, E, ?]): List[E] = result match
     case Result.Failure(_, _, errors) => errors
     case Result.Success(_, _) => fail("expected a parse failure")
 

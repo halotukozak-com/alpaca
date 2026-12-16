@@ -232,11 +232,12 @@ parsed match
   case Result.Failure(_, _, errors) => errors.foreach(error => println(error.message))
 ```
 
-When failing is not an option you want to handle at that point, `getOrThrow` returns the value or throws a `ParserException` holding the errors, and `toOption` / `toEither` convert the result:
+When failing is not an option you want to handle at that point, `getOrThrow` returns the value or throws an `AlpacaException` holding the errors, and `toOption` / `toEither` convert the result (strictly: a result with errors gives `None` or `Left`, and `partial` is the value recovered despite them):
 
 ```scala sc-compile-with:brain-tokenize
-parsed.getOrThrow.eval(Memory())  // the AST, or throws a ParserException
+parsed.getOrThrow.eval(Memory())  // the AST, or throws an AlpacaException
 parsed.toOption                   // Some(ast), or None
+parsed.partial                    // Some(ast) also for a recovered value, or None
 parsed.toEither                   // Right(ast), or Left(errors)
 ```
 

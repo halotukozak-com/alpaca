@@ -6,7 +6,7 @@ import org.scalatest.matchers.should.Matchers
 
 final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
-  extension [Ctx, Lex, Error](result: Result[Ctx, Error, List[Lex]])
+  extension [Ctx, Lex, Error <: AlpacaError](result: Result[Ctx, Error, List[Lex]])
     private def failure: (recovered: Option[List[Lex]], errors: List[Error]) = result match
       case Result.Failure(_, recovered, errors) => (recovered, errors)
       case Result.Success(_, _) => fail("expected a failure")
@@ -179,7 +179,7 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
     val Lexer = lexer:
       case "a" => Token["A"]
 
-    val exception = intercept[LexerException](Lexer.tokenize("a!a?").getOrThrow)
-    exception.errors.map(_.unexpected) shouldBe List("!", "?")
+    val exception = intercept[AlpacaException](Lexer.tokenize("a!a?").getOrThrow)
+    exception.errors.collect { case error: LexerError => error.unexpected } shouldBe List("!", "?")
     exception.getMessage shouldBe "Unexpected character '!'\nUnexpected character '?'"
   }

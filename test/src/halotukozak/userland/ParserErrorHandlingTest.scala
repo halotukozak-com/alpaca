@@ -177,8 +177,9 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
   }
 
   test("getOrThrow throws every error, one message per line") {
-    val exception = intercept[ParserException](SkippingParser.parse(CalcLexer.tokenize("1++2++3").getOrThrow).getOrThrow)
-    exception.errors.map(_.unexpected.map(_.text)) shouldBe List(Some("+"), Some("+"))
+    val exception = intercept[AlpacaException](SkippingParser.parse(CalcLexer.tokenize("1++2++3").getOrThrow).getOrThrow)
+    exception.errors.collect { case error: ParserError => error.unexpected.map(_.text) } shouldBe
+      List(Some("+"), Some("+"))
     exception.getMessage shouldBe """Unexpected + "+". Expected one of: Num
                                     |Unexpected + "+". Expected one of: Num""".stripMargin
   }

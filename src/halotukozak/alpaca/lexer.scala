@@ -272,6 +272,7 @@ final class LexerError private[alpaca] (
   private[alpaca] val fieldNames: Array[String]^{},
   private[alpaca] val fieldValues: Array[Any]^{},
 ) extends Selectable,
+    AlpacaError,
     caps.Pure:
   /** The lexer context's fields, which the error carries; a lexer's own errors have them as `MyLexer.LexerError`. */
   type Fields <: AnyNamedTuple
@@ -280,7 +281,7 @@ final class LexerError private[alpaca] (
   final def selectDynamic(name: String): Any = contextField(fieldNames, fieldValues, name)
 
   /** A readable description, e.g. `Unexpected character '@'`. */
-  def message: String = {
+  override def message: String = {
     val text = Printable(unexpected)
     if unexpected.codePointCount(0, unexpected.length) == 1 then show"Unexpected character '$text'"
     else show"""Unexpected input "$text""""
@@ -302,25 +303,11 @@ object LexerError:
   /** An error carrying the fields of the lexer context `Ctx`, as an [[ErrorHandling]] for `Ctx` is given it. */
   type Of[Ctx] = LexerError withFields NamedTuple.From[Ctx]
 
-  extension [Ctx, Value](result: Result[Ctx, LexerError, Value])
-    /** The value; throws the errors as a [[LexerException]] if any input did not match a token. */
-    def getOrThrow: Value = result match
-      case Result.Success(_, value) => value
-      case Result.Failure(_, _, errors) => throw LexerException(errors)
-
   /** An error for `unexpected`, with `ctx`'s fields as they are before it. */
   private[alpaca] def apply[CtxFields <: AnyNamedTuple](unexpected: String, fieldNames: Array[String], ctx: LexerCtx)
     : LexerError withFields CtxFields =
     new LexerError(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement))
       .asInstanceOf[LexerError withFields CtxFields]
-
-/**
- * Thrown by `getOrThrow` on a lexer [[Result]] when some input did not match a token.
- *
- * @param errors the errors the lexer reported, in input order
- */
-final class LexerException private[alpaca] (val errors: ::[LexerError])
-  extends RuntimeException(errors.map(_.message).mkString("\n"))
 
 /**
  * Type alias for lexer rule definitions.

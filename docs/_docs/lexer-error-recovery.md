@@ -135,7 +135,7 @@ Unexpected character '@'
 
 Like a lexeme, the error carries the context's fields as they were where the character starts, so with `LexerCtx.Default` its `line` and `column` give the position. Columns count Unicode code points, so an emoji is one column.
 
-`getOrThrow` throws the errors as a `LexerException`; match on the result to handle them without an exception:
+`getOrThrow` throws the errors as an `AlpacaException`; match on the result to handle them without an exception:
 
 ```scala
 import halotukozak.alpaca.*

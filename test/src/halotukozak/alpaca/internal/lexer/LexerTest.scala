@@ -2,7 +2,7 @@ package halotukozak
 package alpaca.internal.lexer
 
 import halotukozak.alpaca.internal.lexer.Lexeme
-import halotukozak.alpaca.{lexer, withLazyReader, LexerError, LexerException, Result, Token}
+import halotukozak.alpaca.{lexer, withLazyReader, AlpacaException, LexerError, Result, Token}
 import org.scalatest.LoneElement
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
@@ -79,13 +79,14 @@ final class LexerTest extends AnyFunSuite with Matchers with LoneElement:
       case Result.Success(_, lexemes) => fail(s"expected a failure, got ${lexemes.size.toString} lexemes")
   }
 
-  test("getOrThrow throws the lexer errors as a LexerException") {
+  test("getOrThrow throws the lexer errors as an AlpacaException") {
     val Lexer = lexer:
       case number @ "[0-9]+" => Token["NUMBER"](number.toInt)
 
-    val exception = intercept[LexerException](Lexer.tokenize("123abc").getOrThrow)
-    exception.errors.map(e => (e.unexpected, e.selectDynamic("line"), e.selectDynamic("column"))) shouldBe
-      List(("a", 1, 4))
+    val exception = intercept[AlpacaException](Lexer.tokenize("123abc").getOrThrow)
+    exception.errors.collect { case e: LexerError =>
+      (e.unexpected, e.selectDynamic("line"), e.selectDynamic("column"))
+    } shouldBe List(("a", 1, 4))
     exception.getMessage shouldBe "Unexpected character 'a'"
   }
 
@@ -313,7 +314,7 @@ final class LexerTest extends AnyFunSuite with Matchers with LoneElement:
     val Lexer = lexer:
       case number @ "[0-9]+" => Token["NUMBER"](number.toInt)
 
-    val exception = intercept[LexerException](Lexer.tokenize("1\t").getOrThrow)
+    val exception = intercept[AlpacaException](Lexer.tokenize("1\t").getOrThrow)
     exception.getMessage shouldBe """Unexpected character '\t'"""
   }
 

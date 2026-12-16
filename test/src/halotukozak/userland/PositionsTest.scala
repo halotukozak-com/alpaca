@@ -88,7 +88,7 @@ object UntrackedParser extends Parser:
 
 final class PositionsTest extends AnyFunSuite with Matchers with LoneElement:
 
-  private def loneError[E](result: Result[?, E, ?]): E = result match
+  private def loneError[E <: AlpacaError](result: Result[?, E, ?]): E = result match
     case Result.Failure(_, _, errors) => errors.loneElement
     case Result.Success(_, _) => fail("expected a failure")
 
