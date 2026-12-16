@@ -4,9 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array.better.tabulate` calls `update` on an array whose capture set is `{}`
-//   https://github.com/halotukozak-com/alpaca/issues/872
+import language.experimental.separationChecking
 
 import scala.annotation.implicitNotFound
 import scala.compiletime.{constValueTuple, erasedValue, summonFrom}
@@ -104,15 +102,18 @@ object Tracking:
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
   ): (Token[?, Ctx, ?], String, Ctx) -> Ctx = {
+    // the returned function is pure, so it keeps frozen arrays only; a lexeme holds `names` for the same reason
+    val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
     // the update of each field, `null` for a field that isn't tracked
-    val updates = new Array[Tracking[Any] | Null](fieldNames.length)
-    steps.foreach(step => updates(step.index) = step.update.asInstanceOf[Tracking[Any]])
+    val built: Array[Tracking[Any] | Null]^ = new Array[Tracking[Any] | Null](names.length)
+    steps.foreach(step => built(step.index) = step.update.asInstanceOf[Tracking[Any]])
+    val updates = caps.freeze(built)
 
     (token, raw, ctx) => {
       val afterFields =
         if steps.isEmpty then ctx
         else
-          val values = Array.better.tabulate(fieldNames.length): index =>
+          val values = Array.better.tabulate(names.length): index =>
             val update = updates(index)
             if update == null then ctx.productElement(index) else update(raw, ctx.productElement(index))
           m.fromProduct(Tuple.fromArray(values)).carryEngineStateFrom(ctx)
@@ -121,14 +122,15 @@ object Tracking:
         case DefinedToken(info, modifyCtx, remapping) =>
           val modified = modifyCtx(afterFields).carryEngineStateFrom(afterFields)
           // tracked fields keep their pre-match values, so the lexeme describes its token's start
-          val values = Array.better.tabulate(fieldNames.length): index =>
-            (if updates(index) == null then modified else ctx).productElement(index)
+          // frozen as it is built: under scoverage `caps.freeze` doesn't type check on a named array
+          val values = caps.freeze(Array.better.tabulate(names.length): index =>
+            (if updates(index) == null then modified else ctx).productElement(index))
           val name = info.name.raw
           modified.lastLexeme = Lexeme(
             name = name,
             value = remapping(modified),
             text = raw,
-            fieldNames = fieldNames,
+            fieldNames = names,
             fieldValues = values,
           )
           modified
