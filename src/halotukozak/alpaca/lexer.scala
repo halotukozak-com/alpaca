@@ -179,9 +179,6 @@ trait LexerCtx extends Product, Selectable:
 
 object LexerCtx:
 
-  /** Default error handler for any [[LexerCtx]]: stop at the first unrecognised character and report it. */
-  given [Ctx <: LexerCtx] => ErrorHandling[Ctx] = ErrorHandling.stopping
-
   /**
    * A lexer context with no fields, so lexemes and errors carry no position. Use it when you need neither line nor
    * column tracking.
@@ -212,7 +209,7 @@ object LexerCtx:
  * @param unexpected the input that was not matched: one character, or with `ErrorHandling.Strategy.SkipToNextMatch`
  *                   everything skipped up to the next match
  */
-sealed class LexerError private[alpaca] (
+final class LexerError private[alpaca] (
   val unexpected: String,
   private[alpaca] val fieldNames: Array[String]^{},
   private[alpaca] val fieldValues: Array[Any]^{},
@@ -244,33 +241,6 @@ sealed class LexerError private[alpaca] (
       .mkString("LexerError(", ", ", ")")
 
 object LexerError:
-  /**
-   * The error as an [[ErrorHandling]] handler gets it, while the input is still there to look at. The errors `tokenize`
-   * returns are plain [[LexerError]]s.
-   */
-  final class Unhandled private[alpaca] (
-    text: String,
-    names: Array[String]^{},
-    values: Array[Any]^{},
-    private var input: CharSequence | Null,
-  ) extends LexerError(text, names, values):
-
-    /**
-     * A copy of at most the next `n` characters of the input, starting with the unexpected one, fewer at its end.
-     *
-     * @throws IllegalArgumentException if `n` is negative
-     * @throws IllegalStateException if called after the handler returned
-     */
-    def peek(n: Int): String =
-      require(n >= 0, s"peek length must be non-negative, got $n")
-      val rest = input
-      if rest == null then throw IllegalStateException("peek can only be called inside the error handler")
-      rest.subSequence(0, math.min(n, rest.length)).toString
-
-    private[alpaca] def handled(): LexerError =
-      input = null
-      new LexerError(this.unexpected, this.fieldNames, this.fieldValues)
-
   /** An error carrying the fields of the lexer context `Ctx`, as an [[ErrorHandling]] for `Ctx` is given it. */
   type Of[Ctx] = LexerError withFields NamedTuple.From[Ctx]
 
@@ -280,19 +250,34 @@ object LexerError:
       case Result.Success(_, value) => value
       case Result.Failure(_, _, errors) => throw LexerException(errors)
 
-  object Unhandled:
-    /** An unhandled error carrying the fields of the lexer context `Ctx`. */
-    type Of[Ctx] = Unhandled withFields NamedTuple.From[Ctx]
-
-  private[alpaca] def unhandled(unexpected: String, fieldNames: Array[String], ctx: LexerCtx, input: CharSequence)
-    : Unhandled =
-    new Unhandled(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement), input)
-
   /** An error for `unexpected`, with `ctx`'s fields as they are before it. */
   private[alpaca] def apply[CtxFields <: AnyNamedTuple](unexpected: String, fieldNames: Array[String], ctx: LexerCtx)
     : LexerError withFields CtxFields =
     new LexerError(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement))
       .asInstanceOf[LexerError withFields CtxFields]
+
+/**
+ * Input no rule matched, as an [[ErrorHandling.forLexer]] handler gets it: the error, and a look at what follows.
+ *
+ * It is a capability, so with capture checking it can't be kept after the handler returns, as the input moves on.
+ *
+ * @param error what `tokenize` reports for the input, unless the handler skips more than the one character
+ */
+final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence)
+  extends caps.SharedCapability:
+  /**
+   * A copy of at most the next `n` characters of the input, fewer at its end. The first of them is the one no rule
+   * matched. Nothing is consumed.
+   *
+   * @throws IllegalArgumentException if `n` is negative
+   */
+  def peekInput(n: Int): String =
+    require(n >= 0, s"peekInput length must be non-negative, got $n")
+    input.subSequence(0, math.min(n, input.length)).toString
+
+object Unmatched:
+  /** Unmatched input of a lexer whose context type is `Ctx`. */
+  type Of[Ctx] = Unmatched[LexerError.Of[Ctx]]
 
 /**
  * Thrown by `getOrThrow` on a lexer [[Result]] when some input did not match a token.

@@ -17,7 +17,7 @@ import scala.annotation.publicInBinary
  * [[ErrorHandling.Strategy.Stop]]. Define a `given` for your context type, built with [[ErrorHandling.forLexer]] or
  * [[ErrorHandling.forParser]], to change that:
  * {{{
- * given ErrorHandling[MyLexerCtx] = ErrorHandling.forLexer: error =>
+ * given ErrorHandling[MyLexerCtx] = ErrorHandling.forLexer: unmatched =>
  *   ctx.skipped += 1
  *   ErrorHandling.Strategy.SkipOne
  * given ErrorHandling[MyParserCtx] = ErrorHandling.forParser(_ => ErrorHandling.Strategy.SkipToNextMatch)
@@ -25,30 +25,31 @@ import scala.annotation.publicInBinary
  *
  * @tparam Ctx the lexer or parser context this applies to
  */
-opaque type ErrorHandling[Ctx <: AlpacaCtx] = (Ctx, LexerError | ParserError) => (
+opaque type ErrorHandling[Ctx <: AlpacaCtx] = (Ctx, Unmatched[LexerError] | ParserError) => (
   strategy: ErrorHandling.Strategy,
   ctx: Ctx,
 )
 
 object ErrorHandling:
   @publicInBinary private[alpaca] def apply[Ctx <: AlpacaCtx](
-    handle: (Ctx, LexerError | ParserError) => (strategy: Strategy, ctx: Ctx),
+    handle: (Ctx, Unmatched[LexerError] | ParserError) => (strategy: Strategy, ctx: Ctx),
   ): ErrorHandling[Ctx] =
     handle
 
   extension [Ctx <: AlpacaCtx](errorHandling: ErrorHandling[Ctx])
     /** The strategy for an error, and the context to go on with. */
-    private[alpaca] def apply(ctx: Ctx, error: LexerError | ParserError): (strategy: Strategy, ctx: Ctx) =
+    private[alpaca] def apply(ctx: Ctx, error: Unmatched[LexerError] | ParserError): (strategy: Strategy, ctx: Ctx) =
       errorHandling(ctx, error)
 
   /**
-   * A lexer error handler. In `handler`, the error carries the context's fields with their types (`error.line`).
-   * It can also change the context. In `handler`, `ctx` is the lexer context as in a rule body:
+   * A lexer error handler. `handler` is given the [[Unmatched]] input, whose error carries the context's fields with
+   * their types (`unmatched.error.line`). It can also change the context. In `handler`, `ctx` is the lexer context as
+   * in a rule body:
    * assigning its fields (`ctx.count += 1`) changes the context the lexer goes on with, so they can stay `val`s.
    * {{{
    * case class MyCtx(line: Line = Line.Start, skipped: Int = 0) extends LexerCtx
    *
-   * given ErrorHandling[MyCtx] = ErrorHandling.forLexer: error =>
+   * given ErrorHandling[MyCtx] = ErrorHandling.forLexer: unmatched =>
    *   ctx.skipped += 1
    *   ErrorHandling.Strategy.SkipOne
    * }}}
@@ -60,7 +61,7 @@ object ErrorHandling:
   // `transparent` so it expands while `handler` is typed, before the `applyDynamic` of an assignment is inlined into
   // its compile error, as `lexer` does
   transparent inline def forLexer[Ctx <: LexerCtx](
-    inline handler: CtxScope.Of[Ctx] ?=> LexerError.Unhandled.Of[Ctx] => Strategy,
+    inline handler: CtxScope.Of[Ctx] ?=> Unmatched.Of[Ctx] => Strategy,
   ): ErrorHandling[Ctx] =
     ${ internal.lexerErrorHandlingImpl[Ctx]('{ handler }) }
 
@@ -91,7 +92,7 @@ object ErrorHandling:
   private val stop = ErrorHandling[AlpacaCtx]((ctx, _) => (strategy = Strategy.Stop, ctx = ctx))
 
   /** Stops at the first error: what a lexer or parser does without a handler for its context. */
-  private[alpaca] def stopping[Ctx <: AlpacaCtx]: ErrorHandling[Ctx] = stop.asInstanceOf[ErrorHandling[Ctx]]
+  given stopping: [Ctx <: AlpacaCtx] => ErrorHandling[Ctx] = stop.asInstanceOf[ErrorHandling[Ctx]]
 
   /** What to do with input that is not accepted: one character for the lexer, one lexeme for the parser. */
   enum Strategy:

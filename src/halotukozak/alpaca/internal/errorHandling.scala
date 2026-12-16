@@ -12,10 +12,10 @@ import scala.quoted.*
 
 // $COVERAGE-OFF$
 @publicInBinary private[alpaca] def lexerErrorHandlingImpl[Ctx <: LexerCtx: Type](
-  handler: Expr[CtxScope.Of[Ctx] ?=> LexerError.Unhandled.Of[Ctx] => Strategy],
+  handler: Expr[CtxScope.Of[Ctx] ?=> Unmatched.Of[Ctx] => Strategy],
 )(using Quotes,
 ): Expr[ErrorHandling[Ctx]] =
-  updatingErrorHandling[Ctx, LexerError.Unhandled.Of[Ctx]](handler, "ErrorHandling.forLexer")
+  updatingErrorHandling[Ctx, Unmatched.Of[Ctx]](handler, "ErrorHandling.forLexer")
 
 @publicInBinary private[alpaca] def parserErrorHandlingImpl[Ctx <: ParserCtx: Type](
   handler: Expr[CtxScope.Of[Ctx] ?=> ParserError => Strategy],
@@ -36,9 +36,8 @@ private def updatingErrorHandling[Ctx <: AlpacaCtx: Type, Err: Type](
 )(
   handler: Expr[?],
   name: String,
-): Expr[ErrorHandling[Ctx]] = {
+): Expr[ErrorHandling[Ctx]] = reporting {
   import quotes.reflect.*
-  given Diagnostics = Diagnostics()
 
   // the handler is found by the context type alone, so a context of both kinds would give it the other kind's errors
   if TypeRepr.of[Ctx] <:< TypeRepr.of[LexerCtx & ParserCtx] then

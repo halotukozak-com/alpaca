@@ -83,14 +83,9 @@ transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca
 
         case _ =>
           val cpLen = Character.charCount(Character.codePointAt(state.input, 0))
-          val unhandled = alpaca.LexerError.unhandled(
-            state.input.subSequence(0, cpLen).toString,
-            fieldNames,
-            globalCtx,
-            state.input,
-          )
-          val handled = errorHandling(globalCtx, unhandled)
-          val unexpected = unhandled.handled().asInstanceOf[LexerError]
+          val unexpected =
+            alpaca.LexerError[LexemeFields](state.input.subSequence(0, cpLen).toString, fieldNames, globalCtx)
+          val handled = errorHandling(globalCtx, new alpaca.Unmatched(unexpected, state.input))
           globalCtx = handled.ctx
           handled.strategy match {
             case Strategy.SkipToNextMatch =>

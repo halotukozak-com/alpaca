@@ -136,10 +136,10 @@ final class LazyReaderTest extends AnyFunSuite:
       assert(Lexer.tokenize(lazyReader).getOrThrow.map(_.text) == Lexer.tokenize(input).getOrThrow.map(_.text))
   }
 
-  test("lexer errors and peek past the compaction threshold are the same as for the String") {
+  test("lexer errors and peekInput past the compaction threshold are the same as for the String") {
     var peeked = List.empty[String]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
-      peeked = peeked :+ error.peek(5)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: unmatched =>
+      peeked = peeked :+ unmatched.peekInput(5)
       ErrorHandling.Strategy.SkipOne
 
     val Lexer = lexer:

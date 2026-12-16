@@ -12,7 +12,9 @@ private case class CheckedCtx(line: Line = Line.Start, numbers: Int = 0) extends
 
 private case class CheckedParserCtx(seen: Int = 0) extends ParserCtx
 
-private given ErrorHandling[CheckedCtx] = ErrorHandling.forLexer(_ => ErrorHandling.Strategy.SkipOne)
+private given ErrorHandling[CheckedCtx] = ErrorHandling.forLexer(unmatched =>
+  if unmatched.peekInput(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne,
+)
 
 private given ErrorHandling[CheckedParserCtx] = ErrorHandling.forParser(_ => ErrorHandling.Strategy.Stop)
 
