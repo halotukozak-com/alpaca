@@ -4,15 +4,13 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `private var size` is a mutable variable in a class that does not extend `Stateful`
-//   or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
+import language.experimental.separationChecking
 
 import java.io.{Closeable, Reader}
 import java.nio.charset.{Charset, StandardCharsets}
 import java.nio.file.{Files, Path}
 import scala.annotation.tailrec
+import scala.caps.unsafe.untrackedCaptures
 import scala.util.Using
 
 /**
@@ -25,12 +23,18 @@ import scala.util.Using
  * Like the `Reader` it wraps, it is consumed as it is read. Create it with [[LazyReader.from]].
  */
 // `reader` is the underlying Reader to read from; `size` is the exact number of chars it yields.
-final class LazyReader private[alpaca] (reader: Reader, private var size: Long) extends CharSequence, Closeable:
+//
+// The mutable fields are `@untrackedCaptures`: `charAt` and `subSequence` override `CharSequence` methods, which cannot
+// be `update` methods, yet they fill `buffer` from the reader. That fill does not change what they return, and like
+// the Reader it wraps, a LazyReader has a single owner. The standard library does the same for `LazyList` and
+// `Iterator`. https://github.com/halotukozak-com/alpaca/issues/873
+final class LazyReader private[alpaca] (reader: Reader, @untrackedCaptures private var size: Long)
+  extends CharSequence, Closeable:
   // `buffer(bufferStart until bufferEnd)` holds the chars read but not yet skipped; `bufferStart` may run past
   // `bufferEnd` when `from` skips chars that have not been read yet
-  private var buffer = new Array[Char](8192)
-  private var bufferStart: Int = 0
-  private var bufferEnd: Int = 0
+  @untrackedCaptures private var buffer = new Array[Char](8192)
+  @untrackedCaptures private var bufferStart: Int = 0
+  @untrackedCaptures private var bufferEnd: Int = 0
 
   /**
    * Gets the character at the specified position.
