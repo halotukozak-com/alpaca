@@ -25,7 +25,7 @@ import scala.collection.mutable
  *
  * @tparam Ctx the global context type
  */
-transparent abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
+abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
   /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
   @publicInBinary private[alpaca] val tokens: Array[Token[?, Ctx, ?]]^{},
   onTokenMatch: (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx,
