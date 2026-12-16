@@ -106,7 +106,7 @@ val BrainLexer = lexer:
 val inc = BrainLexer.inc
 ```
 
-The parser's equivalents: "can only be used inside a parser definition" means `rule` or a named production was used outside an `object ... extends Parser`, and "can only be used in a production of a `rule`" means a token or rule extractor, such as `MyLexer.NUM(n)`, was used outside the `case` of a production.
+On the parser side, `rule` and named productions are members of `Parser`, so outside an `object ... extends Parser` the compiler does not find `rule`; and "can only be used in a production of a `rule`" means a token or rule extractor, such as `MyLexer.NUM(n)`, was used outside the `case` of a production.
 
 ### A pattern declared first doesn't win
 

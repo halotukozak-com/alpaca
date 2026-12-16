@@ -232,7 +232,7 @@ parsed match
   case Result.Failure(_, _, errors) => errors.foreach(error => println(error.message))
 ```
 
-When failing is not an option you want to handle at that point, `getOrThrow` returns the value or throws a `ParserException` holding the errors, and `toOption` / `toEither` convert the result:
+When failing is not an option you want to handle at that point, `getOrThrow` returns the value or throws a `ParserException` holding the errors, and `toOption` / `toEither` convert the result (both give only the value of a `Success`, so a `recovered` value is dropped):
 
 ```scala sc-compile-with:brain-tokenize
 parsed.getOrThrow.eval(Memory())  // the AST, or throws a ParserException
@@ -337,6 +337,6 @@ given Resolutions[CalcParser.type] = Resolutions(
 )
 ```
 
-`Resolutions` is a type class: declare the `given` next to the parser object (before or after it), or inside it. See [Where resolutions Live](conflict-resolution.md#where-resolutions-live) for the details.
+Declare the `given Resolutions` next to the parser object (before or after it), or inside it. See [Where Resolutions Live](conflict-resolution.md#where-resolutions-live) for the details.
 
 See [Parser Context](parser-context.md) for custom state, [Extractors](extractors.md) for all pattern forms, and [Debug Settings](debug-settings.md) for compile-time debugging.

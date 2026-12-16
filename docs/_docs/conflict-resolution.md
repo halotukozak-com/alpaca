@@ -19,9 +19,9 @@ When you define a `given Resolutions[MyParser.type] = Resolutions(...)`, the Alp
 
 Both are detected at compile time. They do not manifest as runtime errors.
 
-## Where resolutions Live
+## Where Resolutions Live
 
-`Resolutions` is a type class, keyed by the parser type: `Resolutions[ParserType <: Parser[?]]`. You provide an instance with `given Resolutions[MyParser.type] = Resolutions(...)`, and Alpaca picks it up via implicit search when it builds `MyParser`'s parse table.
+`Resolutions[ParserType <: Parser[?]]` is keyed by the parser type. You provide it with `given Resolutions[MyParser.type] = Resolutions(...)`, and Alpaca picks it up via implicit search when it builds `MyParser`'s parse table.
 
 The parse table is built when the parser object is compiled, so the `given` has to be visible there. Declare it next to the parser object -- after it, as the examples on this page do, or before it:
 
@@ -54,7 +54,7 @@ It can also go inside the parser object. There, a `given` that uses `production.
 
 ## Reading the Error Messages
 
-Without a `given Resolutions`, the `CalcParser` from [Where resolutions Live](#where-resolutions-live) does not compile:
+Without a `given Resolutions`, the `CalcParser` from [Where Resolutions Live](#where-resolutions-live) does not compile:
 
 ```scala sc-compile-with:cr-plus-lexer sc:fail
 object CalcParser extends Parser: // error
