@@ -138,8 +138,8 @@ final class LazyReaderTest extends AnyFunSuite:
 
   test("lexer errors and peek past the compaction threshold are the same as for the String") {
     var peeked = List.empty[String]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-      peeked = peeked :+ ctx.peek(5)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
+      peeked = peeked :+ error.peek(5)
       ErrorHandling.Strategy.SkipOne
 
     val Lexer = lexer:

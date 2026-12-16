@@ -191,13 +191,13 @@ given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
   if error.line > 1 then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 ```
 
-To look past the unmatched character, call `ctx.peek(n)`: it returns at most the next `n` characters of the input, starting with that character. Here a stray character is skipped, but a comment that is never closed stops the lexer:
+To look past the unmatched character, call `error.peek(n)` inside the handler: it returns at most the next `n` characters of the input, starting with that character. Here a stray character is skipped, but a comment that is never closed stops the lexer:
 
 ```scala
 import halotukozak.alpaca.*
 
-given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-  if ctx.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
+given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
+  if error.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 
 val MyLexer = lexer:
   case "/\\*([^*]|\\*+[^*/])*\\*+/" => Token.Ignored
@@ -222,7 +222,7 @@ case class CountingCtx(line: Line = Line.Start, skipped: Int = 0) extends LexerC
 
 given ErrorHandling[CountingCtx] = ErrorHandling.forLexer: error =>
   ctx.skipped += 1
-  if ctx.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
+  if error.peek(2) == "/*" then ErrorHandling.Strategy.Stop else ErrorHandling.Strategy.SkipOne
 
 val CountingLexer = lexer[CountingCtx]:
   case "[a-z]+" => Token["WORD"]

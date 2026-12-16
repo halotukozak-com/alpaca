@@ -182,20 +182,6 @@ trait LexerCtx extends Product, Selectable:
   private var input: CharSequence = compiletime.uninitialized
 
   /**
-   * A copy of at most the next `n` characters of the input still to be tokenized, fewer at its end.
-   *
-   * Meant for a custom [[ErrorHandling]] instance to look at what failed to match any token rule, e.g. to pick a
-   * recovery strategy based on what comes next. Only the requested characters are read and copied, and the result is
-   * safe to keep after the callback returns.
-   *
-   * @param n the maximum number of characters to return
-   * @throws IllegalArgumentException if `n` is negative
-   */
-  final def peek(n: Int): String =
-    require(n >= 0, s"peek length must be non-negative, got $n")
-    input.subSequence(0, math.min(n, input.length)).toString
-
-  /**
    * Propagates the engine-internal bookkeeping fields above from `prev` onto
    * `this`, e.g. after a `copy()` produced a fresh instance for an immutable
    * context field update. Used by macro-generated code (see `ctx` in
@@ -267,7 +253,7 @@ object LexerCtx:
  * @param unexpected the input that was not matched: one character, or with `ErrorHandling.Strategy.SkipToNextMatch`
  *                   everything skipped up to the next match
  */
-final class LexerError private[alpaca] (
+sealed class LexerError private[alpaca] (
   val unexpected: String,
   private[alpaca] val fieldNames: Array[String]^{},
   private[alpaca] val fieldValues: Array[Any]^{},
@@ -299,6 +285,33 @@ final class LexerError private[alpaca] (
       .mkString("LexerError(", ", ", ")")
 
 object LexerError:
+  /**
+   * The error as an [[ErrorHandling]] handler gets it, while the input is still there to look at. The errors `tokenize`
+   * returns are plain [[LexerError]]s.
+   */
+  final class Unhandled private[alpaca] (
+    unexpected: String,
+    fieldNames: Array[String]^{},
+    fieldValues: Array[Any]^{},
+    private var input: CharSequence | Null,
+  ) extends LexerError(unexpected, fieldNames, fieldValues):
+
+    /**
+     * A copy of at most the next `n` characters of the input, starting with the unexpected one, fewer at its end.
+     *
+     * @throws IllegalArgumentException if `n` is negative
+     * @throws IllegalStateException if called after the handler returned
+     */
+    def peek(n: Int): String =
+      require(n >= 0, s"peek length must be non-negative, got $n")
+      val rest = input
+      if rest == null then throw IllegalStateException("peek can only be called inside the error handler")
+      rest.subSequence(0, math.min(n, rest.length)).toString
+
+    private[alpaca] def handled(): LexerError =
+      input = null
+      new LexerError(this.unexpected, this.fieldNames, this.fieldValues)
+
   /** An error carrying the fields of the lexer context `Ctx`, as an [[ErrorHandling]] for `Ctx` is given it. */
   type Of[Ctx] = LexerError withFields NamedTuple.From[Ctx]
 
@@ -307,6 +320,14 @@ object LexerError:
     def getOrThrow: Value = result match
       case Result.Success(_, value) => value
       case Result.Failure(_, _, errors) => throw LexerException(errors)
+
+  object Unhandled:
+    /** An unhandled error carrying the fields of the lexer context `Ctx`. */
+    type Of[Ctx] = Unhandled withFields NamedTuple.From[Ctx]
+
+  private[alpaca] def unhandled(unexpected: String, fieldNames: Array[String], ctx: LexerCtx, input: CharSequence)
+    : Unhandled =
+    new Unhandled(unexpected, fieldNames, Array.better.tabulate(ctx.productArity)(ctx.productElement), input)
 
   /** An error for `unexpected`, with `ctx`'s fields as they are before it. */
   private[alpaca] def apply[CtxFields <: AnyNamedTuple](unexpected: String, fieldNames: Array[String], ctx: LexerCtx)

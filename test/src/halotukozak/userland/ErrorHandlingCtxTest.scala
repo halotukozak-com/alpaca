@@ -14,7 +14,7 @@ final case class NotesCtx(
 
 given ErrorHandling[NotesCtx] = ErrorHandling.forLexer: error =>
   ctx.notes :+= s"${error.unexpected} on line ${error.line}"
-  if ctx.peek(1) == "#" then ErrorHandling.Strategy.SkipToNextMatch else ErrorHandling.Strategy.SkipOne
+  if error.peek(1) == "#" then ErrorHandling.Strategy.SkipToNextMatch else ErrorHandling.Strategy.SkipOne
 
 val NotesLexer = lexer[NotesCtx]:
   case "\n" => Token.Ignored

@@ -76,8 +76,8 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
   test("a stop after a skip recovers nothing but reports both errors") {
     given ErrorHandling[LexerCtx.Default] =
-      ErrorHandling.forLexer(_ =>
-        if ctx.peek(1) == "!" then ErrorHandling.Strategy.SkipOne else ErrorHandling.Strategy.Stop,
+      ErrorHandling.forLexer(error =>
+        if error.peek(1) == "!" then ErrorHandling.Strategy.SkipOne else ErrorHandling.Strategy.Stop,
       )
 
     val L = lexer:
@@ -139,8 +139,8 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
   test("peek should expose at most n characters of the unmatched input to a custom ErrorHandling instance") {
     var seen = List.empty[String]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-      seen = seen :+ ctx.peek(2)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
+      seen = seen :+ error.peek(2)
       ErrorHandling.Strategy.SkipOne
 
     val L = lexer:
@@ -150,9 +150,22 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
     seen shouldBe List("!a", "?")
   }
 
+  test("peek should throw when called after the handler returned") {
+    var kept = List.empty[LexerError.Unhandled]
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
+      kept = kept :+ error
+      ErrorHandling.Strategy.SkipOne
+
+    val L = lexer:
+      case "a" => Token["A"]
+
+    L.tokenize("a!a"): Unit
+    an[IllegalStateException] should be thrownBy kept.head.peek(1)
+  }
+
   test("peek should reject a negative length") {
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
-      val _ = ctx.peek(-1)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
+      val _ = error.peek(-1)
       ErrorHandling.Strategy.Stop
 
     val L = lexer:
