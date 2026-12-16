@@ -4,7 +4,7 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.raise.{accumulating, Accumulating, Ior}
+import halotukozak.commons.raise.{accumulating, Accumulating, Combine, Ior}
 
 import scala.quoted.*
 
@@ -18,27 +18,29 @@ private[internal] final class Diagnostic(val quotes: Quotes)(val message: Shown,
  * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
  * export, that need a valid definition.
  */
-private[internal] type Diagnostics = Accumulating[Vector[Diagnostic]]
+private[internal] type Diagnostics = Accumulating[Diagnostic]
 
 /**
- * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers what was
+ * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers that something was
  * reported, for `hasErrors` and [[abortOnErrors]]. An aborted expansion is aborted again here, without a second report.
  */
 private[internal] def reporting[A](block: Diagnostics ?=> A): A =
-  accumulating[Vector[Diagnostic], A](scope ?=> block(using ReportingScope(scope))) match
+  // the diagnostics are already reported, so there is nothing to collect about them
+  given Combine[Unit] = (_, _) => ()
+  accumulating[Unit, A](scope ?=> block(using ReportingScope(scope))) match
     case Ior.Right(value) => value
     case Ior.Both(_, value) => value
     case Ior.Left(_) => throw new scala.quoted.runtime.StopMacroExpansion
 
 /** Reports every error as soon as it is raised or recovered from, and leaves the bookkeeping to `scope`. */
-private final class ReportingScope(scope: Diagnostics) extends Accumulating[Vector[Diagnostic]]:
-  def raise(e: Vector[Diagnostic]): Nothing =
-    e.foreach(report)
-    scope.raise(e)
+private final class ReportingScope(scope: Accumulating[Unit]) extends Accumulating[Diagnostic]:
+  def raise(e: Diagnostic): Nothing =
+    report(e)
+    scope.raise(())
 
-  override def recover[A](e: Vector[Diagnostic], value: A): A =
-    e.foreach(report)
-    scope.recover(e, value)
+  override def recover[A](e: Diagnostic, value: A): A =
+    report(e)
+    scope.recover((), value)
 
   def hasErrors: Boolean = scope.hasErrors
   def abortOnErrors(): Unit = scope.abortOnErrors()
@@ -53,7 +55,7 @@ private def report(e: Diagnostic): Unit =
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
-  summon[Diagnostics].recover(Vector(Diagnostic(quotes)(message, pos)), summon[Default[T]]())
+  summon[Diagnostics].recover(Diagnostic(quotes)(message, pos), summon[Default[T]]())
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
@@ -65,7 +67,7 @@ private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Show
  * land on the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, pos: quotes.reflect.Position): Nothing =
-  summon[Diagnostics].raise(Vector(Diagnostic(quotes)(message, pos)))
+  summon[Diagnostics].raise(Diagnostic(quotes)(message, pos))
 private[internal] def errorAndAbort(using Quotes, Diagnostics)(message: Shown, source: Source): Nothing =
   val (located, pos) = locate(message, source)
   errorAndAbort(located, pos)
