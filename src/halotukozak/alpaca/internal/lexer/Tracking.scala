@@ -4,9 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array.better.tabulate` calls `update` on an array whose capture set is `{}`
-//   https://github.com/halotukozak-com/alpaca/issues/872
+import language.experimental.separationChecking
 
 import scala.annotation.implicitNotFound
 import scala.compiletime.{constValueTuple, erasedValue, summonFrom}
