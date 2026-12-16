@@ -2,10 +2,7 @@ package halotukozak
 package alpaca.internal
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `private var reported` is a mutable variable in a class that does not extend
-//   `Stateful` or `Mutable`
-//   https://github.com/halotukozak-com/alpaca/issues/873
+import language.experimental.separationChecking
 
 import halotukozak.commons.raise.Raise
 
