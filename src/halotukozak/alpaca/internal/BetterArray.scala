@@ -13,7 +13,9 @@ extension (dummy: Array.type) inline private[alpaca] def better: BetterArray.typ
   inline def tabulate[T: ClassTag](n: Int)(inline f: Int => T): Array[T] =
     if n <= 0 then Array.empty[T]
     else
-      val array = new Array[T](n)
+      // TODO: drop the explicit type once the compiler keeps inferred types inferred across compilation units
+      //   https://github.com/scala/scala3/issues/27563
+      val array: Array[T]^ = new Array[T](n)
       var i = 0
       while i < n do
         array(i) = f(i)
