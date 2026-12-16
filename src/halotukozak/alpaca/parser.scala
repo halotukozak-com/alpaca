@@ -221,9 +221,6 @@ trait ParserCtx extends Product, Selectable:
 
 object ParserCtx:
 
-  /** Default error handler for any [[ParserCtx]]: stop at the first input that does not match the grammar. */
-  given [Ctx <: ParserCtx] => ErrorHandling[Ctx] = ErrorHandling.stopping
-
   /** A parser context with no state: the context of `extends Parser` without a type argument. */
   final case class Empty(
   ) extends ParserCtx
