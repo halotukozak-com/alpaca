@@ -14,5 +14,7 @@ import language.experimental.separationChecking
  * type the `lexer` macro inlines into call sites, which the compiler rejects there under `-Xcheck-macros`.
  */
 private[alpaca] final class LexerState(@caps.unsafe.untrackedCaptures var input: CharSequence):
-  @caps.unsafe.untrackedCaptures var lastRawMatched: String = ""
-  @caps.unsafe.untrackedCaptures var lastLexeme: Lexeme[?, ?] | Null = null
+  @caps.unsafe.untrackedCaptures
+  var lastRawMatched: String = ""
+  @caps.unsafe.untrackedCaptures
+  var lastLexeme: Lexeme[?, ?] | Null = null

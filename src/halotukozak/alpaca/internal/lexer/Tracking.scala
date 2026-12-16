@@ -55,7 +55,8 @@ object Tracking:
    * (see [[materializeImpl]]). Cursor advancement itself already happened
    * earlier, in `Lexer`, before this hook runs.
    */
-  @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]: (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
+  @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
+    : (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
