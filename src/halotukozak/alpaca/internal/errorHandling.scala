@@ -12,10 +12,10 @@ import scala.quoted.*
 
 // $COVERAGE-OFF$
 @publicInBinary private[alpaca] def lexerErrorHandlingImpl[Ctx <: LexerCtx: Type](
-  handler: Expr[CtxScope.Of[Ctx] ?=> LexerError.Unhandled.Of[Ctx] => Strategy],
+  handler: Expr[LexerErrorScope.Of[Ctx] ?=> LexerError.Of[Ctx] => Strategy],
 )(using Quotes,
 ): Expr[ErrorHandling[Ctx]] =
-  updatingErrorHandling[Ctx, LexerError.Unhandled.Of[Ctx]](handler, "ErrorHandling.forLexer")
+  updatingErrorHandling[Ctx, LexerError.Of[Ctx]](handler, "ErrorHandling.forLexer")
 
 @publicInBinary private[alpaca] def parserErrorHandlingImpl[Ctx <: ParserCtx: Type](
   handler: Expr[CtxScope.Of[Ctx] ?=> ParserError => Strategy],

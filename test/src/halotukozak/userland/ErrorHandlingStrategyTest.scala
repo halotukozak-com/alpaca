@@ -4,6 +4,8 @@ import halotukozak.alpaca.*
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
+import scala.compiletime.testing.typeCheckErrors
+
 final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
   extension [Ctx, Lex, Error](result: Result[Ctx, Error, List[Lex]])
@@ -76,8 +78,8 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
 
   test("a stop after a skip recovers nothing but reports both errors") {
     given ErrorHandling[LexerCtx.Default] =
-      ErrorHandling.forLexer(error =>
-        if error.peek(1) == "!" then ErrorHandling.Strategy.SkipOne else ErrorHandling.Strategy.Stop,
+      ErrorHandling.forLexer(_ =>
+        if peekInput(1) == "!" then ErrorHandling.Strategy.SkipOne else ErrorHandling.Strategy.Stop,
       )
 
     val L = lexer:
@@ -137,10 +139,10 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
     result.failure.errors.map(e => (e.unexpected, e.line)) shouldBe List(("!", 1), ("?", 2))
   }
 
-  test("peek should expose at most n characters of the unmatched input to a custom ErrorHandling instance") {
+  test("peekInput should expose at most n characters of the unmatched input to a custom ErrorHandling instance") {
     var seen = List.empty[String]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
-      seen = seen :+ error.peek(2)
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
+      seen = seen :+ peekInput(2)
       ErrorHandling.Strategy.SkipOne
 
     val L = lexer:
@@ -150,22 +152,20 @@ final class ErrorHandlingStrategyTest extends AnyFunSuite with Matchers:
     seen shouldBe List("!a", "?")
   }
 
-  test("peek should throw when called after the handler returned") {
-    var kept = List.empty[LexerError.Unhandled]
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
-      kept = kept :+ error
-      ErrorHandling.Strategy.SkipOne
+  test("peekInput should not compile outside a lexer error handler") {
+    val onlyInHandler = "`peekInput` can only be used inside `ErrorHandling.forLexer`"
 
-    val L = lexer:
-      case "a" => Token["A"]
-
-    L.tokenize("a!a"): Unit
-    an[IllegalStateException] should be thrownBy kept.head.peek(1)
+    typeCheckErrors("peekInput(1)").map(_.message) should contain(onlyInHandler)
+    typeCheckErrors("""
+      ErrorHandling.forParser[ParserCtx.Empty]: _ =>
+        val _ = peekInput(1)
+        ErrorHandling.Strategy.Stop
+    """).map(_.message) should contain(onlyInHandler)
   }
 
-  test("peek should reject a negative length") {
-    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: error =>
-      val _ = error.peek(-1)
+  test("peekInput should reject a negative length") {
+    given ErrorHandling[LexerCtx.Default] = ErrorHandling.forLexer: _ =>
+      val _ = peekInput(-1)
       ErrorHandling.Strategy.Stop
 
     val L = lexer:

@@ -60,7 +60,7 @@ object ErrorHandling:
   // `transparent` so it expands while `handler` is typed, before the `applyDynamic` of an assignment is inlined into
   // its compile error, as `lexer` does
   transparent inline def forLexer[Ctx <: LexerCtx](
-    inline handler: CtxScope.Of[Ctx] ?=> LexerError.Unhandled.Of[Ctx] => Strategy,
+    inline handler: LexerErrorScope.Of[Ctx] ?=> LexerError.Of[Ctx] => Strategy,
   ): ErrorHandling[Ctx] =
     ${ internal.lexerErrorHandlingImpl[Ctx]('{ handler }) }
 
