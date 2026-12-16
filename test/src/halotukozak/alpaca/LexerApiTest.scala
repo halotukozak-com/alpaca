@@ -1,7 +1,7 @@
 package halotukozak
 package alpaca
 
-import alpaca.internal.lexer.Token
+import alpaca.internal.lexer.Token as InternalToken
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -49,46 +49,46 @@ final class LexerApiTest extends AnyFunSuite with Matchers {
     //format: on
 
     // we check if compiles and not crashes
-    val _: Token["<", LexerCtx.Default, Unit] = Lexer.<
-    val _: Token[">", LexerCtx.Default, Unit] = Lexer.>
-    val _: Token["=", LexerCtx.Default, Unit] = Lexer.`=`
-    val _: Token["\\+", LexerCtx.Default, Unit] = Lexer.`\\+`
-    val _: Token["-", LexerCtx.Default, Unit] = Lexer.-
-    val _: Token["\\*", LexerCtx.Default, Unit] = Lexer.`\\*`
-    val _: Token["/", LexerCtx.Default, Unit] = Lexer.`/`
-    val _: Token["\\(", LexerCtx.Default, Unit] = Lexer.`\\(`
-    val _: Token["\\)", LexerCtx.Default, Unit] = Lexer.`\\)`
-    val _: Token["\\[", LexerCtx.Default, Unit] = Lexer.`\\[`
-    val _: Token["\\]", LexerCtx.Default, Unit] = Lexer.`\\]`
-    val _: Token["\\{", LexerCtx.Default, Unit] = Lexer.`\\{`
-    val _: Token["\\}", LexerCtx.Default, Unit] = Lexer.`\\}`
-    val _: Token[":", LexerCtx.Default, Unit] = Lexer.`:`
-    val _: Token["'", LexerCtx.Default, Unit] = Lexer.`'`
-    val _: Token[",", LexerCtx.Default, Unit] = Lexer.`,`
-    val _: Token[";", LexerCtx.Default, Unit] = Lexer.`;`
-    val _: Token["dotAdd", LexerCtx.Default, Unit] = Lexer.dotAdd
-    val _: Token["dotSub", LexerCtx.Default, Unit] = Lexer.dotSub
-    val _: Token["dotMul", LexerCtx.Default, Unit] = Lexer.dotMul
-    val _: Token["dotDiv", LexerCtx.Default, Unit] = Lexer.dotDiv
-    val _: Token["lessEqual", LexerCtx.Default, Unit] = Lexer.lessEqual
-    val _: Token["greaterEqual", LexerCtx.Default, Unit] = Lexer.greaterEqual
-    val _: Token["notEqual", LexerCtx.Default, Unit] = Lexer.notEqual
-    val _: Token["equal", LexerCtx.Default, Unit] = Lexer.equal
-    val _: Token["float", LexerCtx.Default, Double] = Lexer.float
-    val _: Token["int", LexerCtx.Default, Int] = Lexer.int
-    val _: Token["string", LexerCtx.Default, String] = Lexer.string
-    val _: Token["if", LexerCtx.Default, Unit] = Lexer.`if`
-    val _: Token["else", LexerCtx.Default, Unit] = Lexer.`else`
-    val _: Token["for", LexerCtx.Default, Unit] = Lexer.`for`
-    val _: Token["while", LexerCtx.Default, Unit] = Lexer.`while`
-    val _: Token["break", LexerCtx.Default, Unit] = Lexer.break
-    val _: Token["continue", LexerCtx.Default, Unit] = Lexer.continue
-    val _: Token["return", LexerCtx.Default, Unit] = Lexer.`return`
-    val _: Token["eye", LexerCtx.Default, Unit] = Lexer.eye
-    val _: Token["zeros", LexerCtx.Default, Unit] = Lexer.zeros
-    val _: Token["ones", LexerCtx.Default, Unit] = Lexer.ones
-    val _: Token["print", LexerCtx.Default, Unit] = Lexer.print
-    val _: Token["id", LexerCtx.Default, String] = Lexer.id
+    val _: InternalToken["<", LexerCtx.Default, Unit] = Lexer.<
+    val _: InternalToken[">", LexerCtx.Default, Unit] = Lexer.>
+    val _: InternalToken["=", LexerCtx.Default, Unit] = Lexer.`=`
+    val _: InternalToken["\\+", LexerCtx.Default, Unit] = Lexer.`\\+`
+    val _: InternalToken["-", LexerCtx.Default, Unit] = Lexer.-
+    val _: InternalToken["\\*", LexerCtx.Default, Unit] = Lexer.`\\*`
+    val _: InternalToken["/", LexerCtx.Default, Unit] = Lexer.`/`
+    val _: InternalToken["\\(", LexerCtx.Default, Unit] = Lexer.`\\(`
+    val _: InternalToken["\\)", LexerCtx.Default, Unit] = Lexer.`\\)`
+    val _: InternalToken["\\[", LexerCtx.Default, Unit] = Lexer.`\\[`
+    val _: InternalToken["\\]", LexerCtx.Default, Unit] = Lexer.`\\]`
+    val _: InternalToken["\\{", LexerCtx.Default, Unit] = Lexer.`\\{`
+    val _: InternalToken["\\}", LexerCtx.Default, Unit] = Lexer.`\\}`
+    val _: InternalToken[":", LexerCtx.Default, Unit] = Lexer.`:`
+    val _: InternalToken["'", LexerCtx.Default, Unit] = Lexer.`'`
+    val _: InternalToken[",", LexerCtx.Default, Unit] = Lexer.`,`
+    val _: InternalToken[";", LexerCtx.Default, Unit] = Lexer.`;`
+    val _: InternalToken["dotAdd", LexerCtx.Default, Unit] = Lexer.dotAdd
+    val _: InternalToken["dotSub", LexerCtx.Default, Unit] = Lexer.dotSub
+    val _: InternalToken["dotMul", LexerCtx.Default, Unit] = Lexer.dotMul
+    val _: InternalToken["dotDiv", LexerCtx.Default, Unit] = Lexer.dotDiv
+    val _: InternalToken["lessEqual", LexerCtx.Default, Unit] = Lexer.lessEqual
+    val _: InternalToken["greaterEqual", LexerCtx.Default, Unit] = Lexer.greaterEqual
+    val _: InternalToken["notEqual", LexerCtx.Default, Unit] = Lexer.notEqual
+    val _: InternalToken["equal", LexerCtx.Default, Unit] = Lexer.equal
+    val _: InternalToken["float", LexerCtx.Default, Double] = Lexer.float
+    val _: InternalToken["int", LexerCtx.Default, Int] = Lexer.int
+    val _: InternalToken["string", LexerCtx.Default, String] = Lexer.string
+    val _: InternalToken["if", LexerCtx.Default, Unit] = Lexer.`if`
+    val _: InternalToken["else", LexerCtx.Default, Unit] = Lexer.`else`
+    val _: InternalToken["for", LexerCtx.Default, Unit] = Lexer.`for`
+    val _: InternalToken["while", LexerCtx.Default, Unit] = Lexer.`while`
+    val _: InternalToken["break", LexerCtx.Default, Unit] = Lexer.break
+    val _: InternalToken["continue", LexerCtx.Default, Unit] = Lexer.continue
+    val _: InternalToken["return", LexerCtx.Default, Unit] = Lexer.`return`
+    val _: InternalToken["eye", LexerCtx.Default, Unit] = Lexer.eye
+    val _: InternalToken["zeros", LexerCtx.Default, Unit] = Lexer.zeros
+    val _: InternalToken["ones", LexerCtx.Default, Unit] = Lexer.ones
+    val _: InternalToken["print", LexerCtx.Default, Unit] = Lexer.print
+    val _: InternalToken["id", LexerCtx.Default, String] = Lexer.id
   }
 
   test("Lexer tokenizes floats, ints and operators") {

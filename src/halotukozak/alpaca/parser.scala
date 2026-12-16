@@ -6,7 +6,7 @@ package alpaca
 
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.{Lexeme, Token}
-import halotukozak.alpaca.internal.parser.{Production as _, *}
+import halotukozak.alpaca.internal.parser.productionImpl
 
 import scala.NamedTuple.AnyNamedTuple
 import scala.annotation.{compileTimeOnly, unused}
@@ -214,40 +214,6 @@ trait ParserCtx extends Product, Selectable:
   /** Not meant to be called: assigning a context field outside a parser action or handler is a compile error. */
   @compileTimeOnly("Parser context fields can only be assigned inside a parser action or an error handler")
   def applyDynamic(@unused name: String)(@unused args: Any*): Any = throw UnsupportedOperationException(name)
-
-extension (@unused inline first: Production | Token[?, ?, ?]) {
-
-  /**
-   * Resolves the conflicts between this production or token and each of `others` in favour of `others`: the
-   * reverse of [[before]]. `production.plus.after(CalcLexer.TIMES)` shifts `*` instead of reducing `plus`, so `*`
-   * binds tighter than `+`.
-   *
-   * This is compile-time only and can be used only inside [[Resolutions]].
-   *
-   * @param others the productions and tokens that win over this one
-   * @return a conflict resolution rule
-   */
-  inline infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
-    @unused inline others: (Production | Token[?, ?, ?])*,
-  ): ConflictResolution =
-    null.asInstanceOf[ConflictResolution]
-
-  /**
-   * Resolves the conflicts between this production or token and each of `others` in favour of this one: a production
-   * is reduced rather than shifting a token of `others` or reducing a production of `others`; a token is shifted
-   * rather than reducing a production of `others`. `production.plus.before(CalcLexer.PLUS)` reduces `1 + 2` before
-   * shifting the next `+`, so `+` is left-associative.
-   *
-   * This is compile-time only and can be used only inside [[Resolutions]].
-   *
-   * @param others the productions and tokens this one wins over
-   * @return a conflict resolution rule
-   */
-  inline infix def before[ParserType <: parser.Parser[?]: ResolutionScope](
-    @unused inline others: (Production | Token[?, ?, ?])*,
-  ): ConflictResolution =
-    null.asInstanceOf[ConflictResolution]
-}
 
 object ParserCtx:
 

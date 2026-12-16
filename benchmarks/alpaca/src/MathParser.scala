@@ -2,7 +2,7 @@ package halotukozak
 package alpaca
 package bench
 
-import halotukozak.alpaca.{before, lexer, production, Parser, Resolutions, Token}
+import halotukozak.alpaca.{lexer, production, Parser, Resolutions, Token}
 
 val MathLexer = lexer {
   case "\\s+" => Token.Ignored
