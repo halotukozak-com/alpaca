@@ -25,7 +25,7 @@ import scala.collection.mutable
 abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
   /** All tokens defined in this lexer, including ignored tokens, in priority order; `selectDynamic` reads them by index. */
   @publicInBinary private[alpaca] val tokens: Array[Token[?, Ctx, ?]]^{},
-  onTokenMatch: OnTokenMatch[Ctx],
+  onTokenMatch: (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx,
   initialCtx: () -> Ctx,
 )(using errorHandling: ErrorHandling[Ctx],
 ) extends Selectable:
