@@ -4,6 +4,8 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
+import language.experimental.separationChecking
 
 /**
  * The engine state of one `tokenize` call, kept out of the context so that a lexer context is just its fields: the

@@ -2,6 +2,7 @@ package halotukozak
 package alpaca
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import alpaca.internal.*
 import alpaca.internal.lexer.contextField

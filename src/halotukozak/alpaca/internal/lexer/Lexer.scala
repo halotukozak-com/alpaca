@@ -4,6 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 // separation checking is off here: `class Lexer needs to extend Capability since it has a field fieldNames with any in
 //   its type`
