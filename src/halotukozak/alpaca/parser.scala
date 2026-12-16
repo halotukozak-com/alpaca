@@ -22,33 +22,6 @@ import scala.quoted.*
 type Parser[Ctx <: ParserCtx] = parser.Parser[Ctx]
 
 /**
- * How the parser `ParserType` resolves the conflicts in its grammar. Provide one as a `given` next to the parser object (before or
- * after it) or as the object's last member, built with [[Resolutions]]:
- * {{{
- * given Resolutions[CalcParser.type] = Resolutions(
- *   production.plus.before(CalcLexer.PLUS), // + is left-associative
- * )
- * }}}
- *
- * @tparam ParserType the parser's singleton type
- */
-opaque type Resolutions[ParserType <: parser.Parser[?]] = Null
-
-object Resolutions:
-
-  /**
-   * Collects the conflict resolutions for the parser `ParserType`, each written with `before` or `after` (see [[Resolutions]]).
-   *
-   * This is compile-time only: the parser's macro reads the call, which evaluates to nothing.
-   *
-   * @param elements the resolutions; inside them, `production.<name>` refers to `ParserType`'s named productions
-   */
-  inline def apply[ParserType <: parser.Parser[?]](
-    @unused inline elements: (ResolutionScope[ParserType] ?=> ConflictResolution)*,
-  ): Resolutions[ParserType] =
-    null
-
-/**
  * Selects one of the parser's named productions by its name: `production.plus` is the production named `"plus"`.
  * Names that are not Scala identifiers go in backticks (`` production.`if then` ``).
  *
@@ -242,14 +215,6 @@ trait ParserCtx extends Product, Selectable:
   @compileTimeOnly("Parser context fields can only be assigned inside a parser action or an error handler")
   def applyDynamic(@unused name: String)(@unused args: Any*): Any = throw UnsupportedOperationException(name)
 
-/**
- * Type representing conflict resolution rules for the parser.
- *
- * Conflict resolutions are used to resolve shift/reduce and reduce/reduce conflicts
- * in the parsing table by specifying precedence relationships between productions
- * and tokens.
- */
-type ConflictResolution
 extension (@unused inline first: Production | Token[?, ?, ?]) {
 
   /**
