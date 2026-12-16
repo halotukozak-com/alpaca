@@ -1,7 +1,6 @@
 package bench.alpaca
 
-import halotukozak.alpaca.internal.parser.Parser
-import halotukozak.alpaca.{lexer, rule, Rule, Token}
+import halotukozak.alpaca.{lexer, Parser, Token}
 
 val FlatListLexer = lexer {
   case "\\s+" => Token.Ignored
