@@ -60,22 +60,28 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
    * @return the lexemes and the final lexer context, or the errors if any input did not match; with a recovering
    *         strategy the lexemes collected despite the errors are the failure's `recovered` value
    */
-  final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = {
+  final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = input match
+    // wrapping a LazyReader would keep its whole input in memory, as only its own `from` drops what was read
+    case reader: LazyReader => tokenize(reader.asInstanceOf[LazyReader^])
+    case _ => tokenize(OffsetCharSequence(input))
+
+  /** Tokenizes an input that advances in place: it is consumed as far as the lexer gets. */
+  final def tokenize(input: LexerInput^): Result[Ctx, LexerError, List[Lexeme]] = {
     var globalCtx = initialCtx()
-    val state = LexerState(input match
-      case reader: LazyReader => reader
-      case _ => OffsetCharSequence(input))
+    val state = LexerState(input)
 
     val acc = mutable.ListBuffer.empty[Lexeme]
     val errors = mutable.ListBuffer.empty[LexerError]
     var stopped = false
 
-    while !state.input.isEmpty do {
-      val step: Step[Ctx] = matcher.matchAt(state.input, 0) match {
+    while !stopped && !state.input.isEmpty do {
+      // `unsafeAssumePure` below: the matcher only reads the input, but takes a pure `CharSequence`
+      //   https://github.com/halotukozak-com/alpaca/issues/873
+      val step: Step[Ctx] = matcher.matchAt(caps.unsafe.unsafeAssumePure(state.input), 0) match {
         case m if m != null && m.end > 0 =>
           state.lastRawMatched = state.input.subSequence(0, m.end).toString
           val found = tokens(m.priority)
-          state.input = state.input.from(m.end)
+          state.input.from(m.end)
           Step.Matched(found)
 
         case _ =>
@@ -87,25 +93,26 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
           handled.strategy match {
             case Strategy.SkipToNextMatch =>
               val skipped =
-                matcher.findFirst(state.input, cpLen).fold(cpLen)((firstMatching, _, _) => firstMatching)
+                matcher
+                  .findFirst(caps.unsafe.unsafeAssumePure(state.input), cpLen)
+                  .fold(cpLen)((firstMatching, _, _) => firstMatching)
               val matchedStr = state.input.subSequence(0, skipped).toString
               // a handler assigns `var` fields in place, so keep the fields `unexpected` read before it
               errors += new alpaca.LexerError(matchedStr, fieldNames, unexpected.fieldValues).asInstanceOf[LexerError]
               state.lastRawMatched = matchedStr
-              state.input = state.input.from(skipped)
+              state.input.from(skipped)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.SkipOne =>
               val matchedStr = unexpected.unexpected
               errors += unexpected
               state.lastRawMatched = matchedStr
-              state.input = state.input.from(cpLen)
+              state.input.from(cpLen)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.Stop =>
               errors += unexpected
               stopped = true
-              state.input = ""
               Step.Stopped
           }
       }
@@ -141,12 +148,6 @@ private object Step:
   extension [Ctx <: LexerCtx](step: Step[Ctx])
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
-
-extension (input: CharSequence)
-  private[alpaca] def from(pos: Int): CharSequence = input match
-    case ocs: OffsetCharSequence => ocs.from(pos)
-    case lfr: LazyReader => lfr.from(pos)
-    case _ => input.subSequence(pos, input.length)
 
 object Lexer:
   /** Collects the tokens of a compiled lexer; built here, as an array made at the user's site would be fresh and would not conform to `^{}`. */
