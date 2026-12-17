@@ -102,7 +102,7 @@ private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes)(u
 
   type SymbolExtractor = PartialFunction[Tree, (name: String, bind: Option[Bind], extractor: String | Null)]
 
-  enum Extractor[T: Type] extends SymbolExtractor, caps.Pure:
+  enum Extractor[T: Type] extends SymbolExtractor:
     case Terminal extends Extractor[Token[?, ?, ?]]
     case NonTerminal extends Extractor[Rule[?]]
 
