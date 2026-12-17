@@ -3,9 +3,8 @@ package alpaca
 package internal
 package parser
 
-// capture checking is off here: `object ParserExtractors needs to extend Capability since it has fields with any in
-//   their types`
-//   https://github.com/halotukozak-com/alpaca/issues/870
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.alpaca.internal.lexer.Token
 import halotukozak.alpaca.internal.parser.ParserExtractors.*
@@ -19,7 +18,7 @@ import scala.reflect.NameTransformer
  * Strips a `TypedOrTest` wrapper (a `: SomeType` type-test in a pattern) down to
  * the pattern underneath, used during macro expansion of parser rule definitions.
  */
-private[parser] val skipTypedOrTest: (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Tree, quotes.reflect.Tree] =
+private[parser] val skipTypedOrTest: (quotes: Quotes) ?-> PartialFunction[quotes.reflect.Tree, quotes.reflect.Tree] =
   import quotes.reflect.*
   {
     case TypedOrTest(inner, _) => inner
@@ -31,7 +30,7 @@ private[parser] val skipTypedOrTest: (quotes: Quotes) ?=> PartialFunction[quotes
  * retained (`-Yretain-trees`).
  */
 private[parser] val DefinitionRhs
-  : (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Tree, (String, quotes.reflect.Term)] =
+  : (quotes: Quotes) ?-> PartialFunction[quotes.reflect.Tree, (String, quotes.reflect.Term)] =
   import quotes.reflect.*
   { case definition: ValOrDefDef if definition.rhs.isDefined => (definition.name, definition.rhs.get) }
 
@@ -39,7 +38,7 @@ private[parser] val DefinitionRhs
  * Matches a `rule(...)` call with its productions. Matched in reflect rather than with a quote pattern, which fails on
  * the productions' type: it depends on the parser's scope.
  */
-private[internal] val RuleCall: (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Term, List[quotes.reflect.Term]] = {
+private[internal] val RuleCall: (quotes: Quotes) ?-> PartialFunction[quotes.reflect.Term, List[quotes.reflect.Term]] = {
   import quotes.reflect.*
   val rule = parserMethod("rule")
 
@@ -50,7 +49,7 @@ private[internal] val RuleCall: (quotes: Quotes) ?=> PartialFunction[quotes.refl
 
 /** Matches a named production, `"name" { case ... }`, with the name and the production it names. */
 private[internal] val NamedProductionCall
-  : (quotes: Quotes) ?=> PartialFunction[quotes.reflect.Term, (quotes.reflect.Term, quotes.reflect.Term)] = {
+  : (quotes: Quotes) ?-> PartialFunction[quotes.reflect.Term, (quotes.reflect.Term, quotes.reflect.Term)] = {
   import quotes.reflect.*
   val named = parserMethod("apply")
 
@@ -73,7 +72,7 @@ private[parser] type ProductionWithAction[Ctx <: ParserCtx] = (
 )
 
 /** A pattern's bound value and how the action sees it; generic in `B` since `Bind` is path-dependent on `Quotes`. */
-private[parser] type Binding[B] = (bind: Option[B], adapt: Expr[Any] => Expr[Any])
+private[parser] type Binding[B] = (bind: Option[B], adapt: Expr[Any] -> Expr[Any])
 
 /**
  * Analyzes a single pattern from a parser rule definition during macro expansion,
@@ -82,14 +81,15 @@ private[parser] type Binding[B] = (bind: Option[B], adapt: Expr[Any] => Expr[Any
  *
  * Gives `null` for a pattern of a known shape that is reported as invalid, so that its production is skipped.
  */
-private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes, Diagnostics): PartialFunction[
-  quotes.reflect.Tree,
-  (
-    symbol: parser.Symbol.NonEmpty,
-    binding: Binding[quotes.reflect.Bind],
-    others: List[ProductionWithAction[Ctx]],
-  ) | Null,
-] = {
+private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes)(using diagnostics: Diagnostics)
+  : PartialFunction[
+    quotes.reflect.Tree,
+    (
+      symbol: parser.Symbol.NonEmpty,
+      binding: Binding[quotes.reflect.Bind],
+      others: List[ProductionWithAction[Ctx]],
+    ) | Null,
+  ]^{diagnostics} = {
   import quotes.reflect.*
 
   def symbolFromType(separator: TypeTree): parser.Symbol.NonEmpty | Null = separator.tpe.dealias.widen.asType match
