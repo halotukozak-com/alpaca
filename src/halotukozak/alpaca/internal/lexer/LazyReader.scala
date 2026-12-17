@@ -126,7 +126,7 @@ object LazyReader:
    * @param charset the character encoding (defaults to UTF-8)
    * @return a new LazyReader
    */
-  def from(path: Path, charset: Charset = StandardCharsets.UTF_8): LazyReader =
+  def from(path: Path, charset: Charset = StandardCharsets.UTF_8): LazyReader^ =
     LazyReader(Files.newBufferedReader(path, charset), charCount(path, charset))
 
   // `length` counts chars, not bytes, so a file with multi-byte characters has to be decoded once to measure it

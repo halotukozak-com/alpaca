@@ -5,6 +5,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import halotukozak.alpaca.*
+import halotukozak.alpaca.internal.lexer.LazyReader
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -68,4 +69,12 @@ final class CaptureCheckingTest extends AnyFunSuite with Matchers:
     parse("; 1, 2, 3") should not be empty
     parse("! 1 2") shouldBe Some(2)
     parse("@") shouldBe Some(0)
+  }
+
+  test("a LazyReader is tokenized, and stays with its caller") {
+    val path = java.nio.file.Files.createTempFile("checked", ".txt").nn
+    java.nio.file.Files.writeString(path, "1 + 2")
+    val reader = LazyReader.from(path)
+    try CheckedLexer.tokenize(reader).getOrThrow should have size 3
+    finally reader.close()
   }
