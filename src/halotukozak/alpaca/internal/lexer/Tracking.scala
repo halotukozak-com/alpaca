@@ -43,6 +43,8 @@ trait Tracking[Field] extends ((String, Field) -> Field)
 
 object Tracking:
 
+  private[alpaca] type MutableLexerState = LexerState^
+
   /**
    * Derives the hook run after every token match for a context type: one
    * [[Tracking]] update per case field for which a `given` resolves at the
@@ -53,8 +55,7 @@ object Tracking:
    * earlier, in `Lexer`, before this hook runs.
    */
   @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx =
-    materializeImpl[Ctx](
+    : (Token[?, Ctx, ?], Ctx, MutableLexerState) -> Ctx = materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
     )
@@ -98,7 +99,7 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], Ctx, LexerState) -> Ctx = {
+  ): (Token[?, Ctx, ?], Ctx, LexerState^) -> Ctx = {
     // the returned function is pure, so it keeps frozen arrays only; a lexeme holds `names` for the same reason
     val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
     // the update of each field, `null` for a field that isn't tracked
