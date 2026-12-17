@@ -43,9 +43,10 @@ trait Tracking[Field] extends ((String, Field) -> Field)
 
 object Tracking:
 
-  // `materialize` is inlined into the call site, where a `^` written in its type fails without capture checking
-  //   ("class retainsCap is marked @experimental"), so it names the hook's parameter through this alias
-  private[alpaca] type MutableLexerState = LexerState^
+  // a named type, as `materialize` is inlined into the call site, where a `^` in its type fails without capture checking
+  //   ("class retainsCap is marked @experimental") and crashes `-Xcheck-macros`; a type alias would be dealiased
+  private[alpaca] trait OnTokenMatch[Ctx <: LexerCtx] extends caps.Pure:
+    def apply(token: Token[?, Ctx, ?], ctx: Ctx, state: LexerState^): Ctx
 
   /**
    * Derives the hook run after every token match for a context type: one
@@ -57,7 +58,8 @@ object Tracking:
    * earlier, in `Lexer`, before this hook runs.
    */
   @publicInBinary inline private[alpaca] def materialize[Ctx <: LexerCtx: Mirror.ProductOf as m]
-    : (Token[?, Ctx, ?], Ctx, MutableLexerState) -> Ctx = materializeImpl[Ctx](
+    : OnTokenMatch[Ctx] =
+    materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
       constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
     )
@@ -101,7 +103,7 @@ object Tracking:
   @publicInBinary private[Tracking] def materializeImpl[Ctx <: LexerCtx: Mirror.ProductOf as m](
     steps: List[(index: Int, update: Tracking[?])],
     fieldNames: Array[String],
-  ): (Token[?, Ctx, ?], Ctx, LexerState^) -> Ctx = {
+  ): OnTokenMatch[Ctx] = {
     // the returned function is pure, so it keeps frozen arrays only; a lexeme holds `names` for the same reason
     val names = caps.freeze(Array.better.tabulate(fieldNames.length)(fieldNames(_)))
     // the update of each field, `null` for a field that isn't tracked
