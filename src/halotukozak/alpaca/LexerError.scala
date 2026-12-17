@@ -72,8 +72,8 @@ object LexerError:
  *
  * @param error what `tokenize` reports for the input, unless the handler skips more than the one character
  */
-final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence)
-  extends caps.SharedCapability:
+final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence^)
+  extends caps.ExclusiveCapability:
   /**
    * A copy of at most the next `n` characters of the input, fewer at its end. The first of them is the one no rule
    * matched. Nothing is consumed.

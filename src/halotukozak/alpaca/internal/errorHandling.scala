@@ -15,6 +15,9 @@ import scala.quoted.*
   handler: Expr[CtxScope.Of[Ctx] ?=> Unmatched.Of[Ctx] => Strategy],
 )(using Quotes,
 ): Expr[ErrorHandling[Ctx]] =
+  // bound by hand: otherwise coverage instrumentation lifts it, and capture checking then fails
+  // TODO: https://github.com/halotukozak-com/alpaca/issues/930
+  given Type[Unmatched.Of[Ctx]] = Type.of[Unmatched.Of[Ctx]]
   updatingErrorHandling[Ctx, Unmatched.Of[Ctx]](handler, "ErrorHandling.forLexer")
 
 @publicInBinary private[alpaca] def parserErrorHandlingImpl[Ctx <: ParserCtx: Type](
