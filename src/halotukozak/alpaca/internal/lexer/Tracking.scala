@@ -43,6 +43,8 @@ trait Tracking[Field] extends ((String, Field) -> Field)
 
 object Tracking:
 
+  // `materialize` is inlined into the call site, where a `^` written in its type fails without capture checking
+  //   ("class retainsCap is marked @experimental"), so it names the hook's parameter through this alias
   private[alpaca] type MutableLexerState = LexerState^
 
   /**
