@@ -1,8 +1,8 @@
 package halotukozak
 package alpaca
 
-// capture checking is off here: a local reach capability `elements*` leaks into the capture scope of `Resolutions`
-//   https://github.com/halotukozak-com/alpaca/issues/871
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.{Lexeme, Token}
