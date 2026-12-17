@@ -4,10 +4,7 @@ package internal
 package lexer
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `class Lexer needs to extend Capability since it has a field fieldNames with any in
-//   its type`
-//   https://github.com/halotukozak-com/alpaca/issues/872
+import language.experimental.separationChecking
 
 import halotukozak.alpaca.ErrorHandling.Strategy
 import halotukozak.regex.TokenMatcher
@@ -129,7 +126,7 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
   @publicInBinary
   private[alpaca] def matcher: TokenMatcher
 
-  private val fieldNames: Array[String]^{} = initialCtx().productElementNames.toArray
+  private val fieldNames: Array[String]^{} = caps.freeze(initialCtx().productElementNames.toArray)
 
 /**
  * The outcome of one step of [[Lexer.tokenize]]: a token matched (or recovered), or a stop. Opaque over the token so
@@ -144,14 +141,6 @@ private object Step:
   extension [Ctx <: LexerCtx](step: Step[Ctx])
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
-
-/**
- * The engine state of one `tokenize` call, kept out of the context so that a lexer context is just its fields: the
- * input still to be tokenized, the text the last token matched, and the lexeme it produced.
- */
-private[alpaca] final class LexerState(var input: CharSequence):
-  var lastRawMatched: String = ""
-  var lastLexeme: Lexeme[?, ?] | Null = null
 
 extension (input: CharSequence)
   private[alpaca] def from(pos: Int): CharSequence = input match
