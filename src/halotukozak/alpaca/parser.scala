@@ -222,5 +222,4 @@ trait ParserCtx extends Product, Selectable:
 object ParserCtx:
 
   /** A parser context with no state: the context of `extends Parser` without a type argument. */
-  final case class Empty(
-  ) extends ParserCtx
+  final case class Empty() extends ParserCtx
