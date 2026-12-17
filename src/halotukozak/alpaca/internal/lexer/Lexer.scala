@@ -60,15 +60,12 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
    * @return the lexemes and the final lexer context, or the errors if any input did not match; with a recovering
    *         strategy the lexemes collected despite the errors are the failure's `recovered` value
    */
-  final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = input match
-    // wrapping a LazyReader would keep its whole input in memory, as only its own `from` drops what was read
-    case reader: LazyReader => tokenizeInPlace(reader.asInstanceOf[LazyReader^])
-    case _ => tokenizeInPlace(OffsetCharSequence(input))
-
-  /** Tokenizes an input that advances in place: it is consumed as far as the lexer gets. */
-  private def tokenizeInPlace(input: CharSequence^): Result[Ctx, LexerError, List[Lexeme]] = {
+  final def tokenize(input: CharSequence): Result[Ctx, LexerError, List[Lexeme]] = {
     var globalCtx = initialCtx()
-    val state = LexerState(input)
+    val state = LexerState(input match
+      // wrapping a LazyReader would keep its whole input in memory, as only its own `from` drops what was read
+      case reader: LazyReader => reader.asInstanceOf[LazyReader^]
+      case _ => OffsetCharSequence(input))
 
     val acc = mutable.ListBuffer.empty[Lexeme]
     val errors = mutable.ListBuffer.empty[LexerError]
