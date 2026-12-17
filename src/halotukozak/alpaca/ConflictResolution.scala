@@ -1,6 +1,9 @@
 package halotukozak
 package alpaca
 
+import language.experimental.captureChecking
+import language.experimental.separationChecking
+
 /**
  * Type representing conflict resolution rules for the parser.
  *
