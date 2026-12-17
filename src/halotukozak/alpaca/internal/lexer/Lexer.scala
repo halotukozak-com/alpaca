@@ -87,7 +87,7 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
           val unexpected =
             alpaca.LexerError[LexemeFields](state.input.subSequence(0, cpLen).toString, fieldNames, globalCtx)
           val handled =
-            errorHandling(globalCtx, new alpaca.Unmatched(unexpected, caps.unsafe.unsafeAssumePure(state.input)))
+            errorHandling(globalCtx, new alpaca.Unmatched(unexpected, state.input))
           globalCtx = handled.ctx
           handled.strategy match {
             case Strategy.SkipToNextMatch =>
@@ -140,12 +140,6 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
  */
 opaque private type Step[Ctx <: LexerCtx] = Token[?, Ctx, ?] | Null
 
-// the inputs are `Stateful`, not `Mutable`: as `Unscoped` classes they could not be matched from a `CharSequence^`
-extension (input: CharSequence^)
-  private def from(count: Int): Unit = input match
-    case ocs: OffsetCharSequence^ => ocs.from(count)
-    case reader: LazyReader^ => reader.from(count)
-
 private object Step:
   def Matched[Ctx <: LexerCtx](token: Token[?, Ctx, ?]): Step[Ctx] = token
   def Stopped[Ctx <: LexerCtx]: Step[Ctx] = null
@@ -153,6 +147,11 @@ private object Step:
   extension [Ctx <: LexerCtx](step: Step[Ctx])
     def isStopped: Boolean = step == null
     def asToken: Token[?, Ctx, ?] = step.nn
+
+extension (input: CharSequence^)
+  private def from(count: Int): Unit = input match
+    case ocs: OffsetCharSequence^ => ocs.from(count)
+    case reader: LazyReader^ => reader.from(count)
 
 object Lexer:
   /** Collects the tokens of a compiled lexer; built here, as an array made at the user's site would be fresh and would not conform to `^{}`. */
