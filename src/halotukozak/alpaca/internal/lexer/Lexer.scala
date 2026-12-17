@@ -81,7 +81,7 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
         case m if m != null && m.end > 0 =>
           state.lastRawMatched = state.input.subSequence(0, m.end).toString
           val found = tokens(m.priority)
-          advance(state.input, m.end)
+          state.input.from(m.end)
           Step.Matched(found)
 
         case _ =>
@@ -101,14 +101,14 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
               // a handler assigns `var` fields in place, so keep the fields `unexpected` read before it
               errors += new alpaca.LexerError(matchedStr, fieldNames, unexpected.fieldValues).asInstanceOf[LexerError]
               state.lastRawMatched = matchedStr
-              advance(state.input, skipped)
+              state.input.from(skipped)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.SkipOne =>
               val matchedStr = unexpected.unexpected
               errors += unexpected
               state.lastRawMatched = matchedStr
-              advance(state.input, cpLen)
+              state.input.from(cpLen)
               Step.Matched(RecoveredToken(matchedStr))
 
             case Strategy.Stop =>
@@ -142,9 +142,11 @@ abstract class Lexer[Ctx <: LexerCtx] @publicInBinary private[alpaca] (
  */
 opaque private type Step[Ctx <: LexerCtx] = Token[?, Ctx, ?] | Null
 
-private def advance(input: CharSequence^, count: Int): Unit = input match
-  case ocs: OffsetCharSequence^ => ocs.from(count)
-  case reader: LazyReader^ => reader.from(count)
+// the inputs are `Stateful`, not `Mutable`: as `Unscoped` classes they could not be matched from a `CharSequence^`
+extension (input: CharSequence^)
+  private def from(count: Int): Unit = input match
+    case ocs: OffsetCharSequence^ => ocs.from(count)
+    case reader: LazyReader^ => reader.from(count)
 
 private object Step:
   def Matched[Ctx <: LexerCtx](token: Token[?, Ctx, ?]): Step[Ctx] = token
