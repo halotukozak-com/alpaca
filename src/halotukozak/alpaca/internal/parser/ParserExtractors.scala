@@ -81,14 +81,15 @@ private[parser] type Binding[B] = (bind: Option[B], adapt: Expr[Any] -> Expr[Any
  *
  * Gives `null` for a pattern of a known shape that is reported as invalid, so that its production is skipped.
  */
-private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes)(using diagnostics: Diagnostics): PartialFunction[
-  quotes.reflect.Tree,
-  (
-    symbol: parser.Symbol.NonEmpty,
-    binding: Binding[quotes.reflect.Bind],
-    others: List[ProductionWithAction[Ctx]],
-  ) | Null,
-]^{diagnostics} = {
+private[parser] def extractEBNFAndAction[Ctx <: ParserCtx: Type](using Quotes)(using diagnostics: Diagnostics)
+  : PartialFunction[
+    quotes.reflect.Tree,
+    (
+      symbol: parser.Symbol.NonEmpty,
+      binding: Binding[quotes.reflect.Bind],
+      others: List[ProductionWithAction[Ctx]],
+    ) | Null,
+  ]^{diagnostics} = {
   import quotes.reflect.*
 
   def symbolFromType(separator: TypeTree): parser.Symbol.NonEmpty | Null = separator.tpe.dealias.widen.asType match
