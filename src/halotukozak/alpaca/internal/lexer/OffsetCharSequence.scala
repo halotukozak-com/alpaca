@@ -19,7 +19,7 @@ import scala.language.experimental.{captureChecking, separationChecking}
 private[alpaca] final class OffsetCharSequence(
   private val underlying: CharSequence,
   private var offset: Int = 0,
-) extends LexerInput:
+) extends CharSequence, caps.ExclusiveCapability, caps.Stateful:
 
   def length: Int = underlying.length - offset
 

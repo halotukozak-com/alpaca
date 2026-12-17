@@ -23,7 +23,7 @@ import scala.util.Using
 // `reader` is the underlying Reader to read from; `size` is the exact number of chars it yields.
 //
 // Reading ahead only memoizes, which `ReadCache` hides; just `from`, an `update` method, changes what the input is.
-final class LazyReader private[alpaca] (reader: Reader, private var size: Long) extends LexerInput, Closeable:
+final class LazyReader private[alpaca] (reader: Reader, private var size: Long) extends CharSequence, Closeable, caps.ExclusiveCapability, caps.Stateful:
   private val cache = ReadCache(reader)
   // position in the whole input of the first char not yet skipped
   private var offset: Long = 0
@@ -65,7 +65,7 @@ final class LazyReader private[alpaca] (reader: Reader, private var size: Long) 
    *
    * @param count the number of characters to skip
    */
-  override private[alpaca] update def from(count: Int): Unit =
+  private[alpaca] update def from(count: Int): Unit =
     offset += count
     size -= count
 

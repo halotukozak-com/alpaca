@@ -3,8 +3,9 @@ package alpaca
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+
 import alpaca.internal.*
-import alpaca.internal.lexer.{contextField, LexerInput}
+import alpaca.internal.lexer.contextField
 
 import scala.NamedTuple.AnyNamedTuple
 
@@ -71,13 +72,8 @@ object LexerError:
  *
  * @param error what `tokenize` reports for the input, unless the handler skips more than the one character
  */
-// `input` is `@untrackedCaptures`: the instance is a capability itself, and a tracked `input` refines its type, which
-//   does not type check under scoverage
-// TODO: https://github.com/halotukozak-com/alpaca/issues/930
-final class Unmatched[+E <: LexerError] private[alpaca] (
-  val error: E,
-  @caps.unsafe.untrackedCaptures input: LexerInput^{caps.any.rd},
-) extends caps.ExclusiveCapability:
+final class Unmatched[+E <: LexerError] private[alpaca] (val error: E, input: CharSequence)
+  extends caps.SharedCapability:
   /**
    * A copy of at most the next `n` characters of the input, fewer at its end. The first of them is the one no rule
    * matched. Nothing is consumed.
