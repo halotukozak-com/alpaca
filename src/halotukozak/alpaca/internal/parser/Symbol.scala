@@ -143,11 +143,8 @@ private[alpaca] sealed case class Terminal(name: Printable) extends AnyVal, Symb
   given MCodec[Symbol] =
     MCodec
       .derived[(kind: String, name: String)]
-      .transform(
-        onWrite = {
-          case s: NonTerminal => (kind = "nonterminal", name = s.name.raw)
-          case s: Terminal => (kind = "terminal", name = s.name.raw)
-        },
-        onRead = _ => throw UnsupportedOperationException("Symbol's export codec is write-only"),
-      )
+      .transformed(_ => throw UnsupportedOperationException("Symbol's export codec is write-only"))({
+        case s: NonTerminal => (kind = "nonterminal", name = s.name.raw)
+        case s: Terminal => (kind = "terminal", name = s.name.raw)
+      })
 // $COVERAGE-ON$
