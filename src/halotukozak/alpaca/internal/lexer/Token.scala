@@ -144,10 +144,10 @@ private[lexer] object TokenInfo:
   given MCodec[(info: TokenInfo, source: Source)] =
     MCodec
       .derived[(name: Printable, pattern: Printable, ignored: Boolean, source: Source)]
-      .transformed(_ => throw UnsupportedOperationException("TokenInfo's export codec is write-only"))({
+      .transformed(_ => throw UnsupportedOperationException("TokenInfo's export codec is write-only")) {
         case (TokenInfo(name, _, pattern, ignored), source) =>
           (name = name, pattern = pattern, ignored = ignored, source = source)
-      })
+      }
 // $COVERAGE-ON$
 object Token:
 

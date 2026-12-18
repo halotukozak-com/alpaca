@@ -47,12 +47,11 @@ private[parser] sealed trait ParseAction extends Any
 
   given MCodec[Production] => MCodec[ParseAction] = MCodec
     .derived[ActionExport]
-    .transformed({
+    .transformed {
       case ActionExport.Shift(state) => Shift(state)
       case ActionExport.Reduce(production) => Reduction(production)
-    })({
+    } {
       case Shift(state) => ActionExport.Shift(state)
       case Reduction(production) => ActionExport.Reduce(production)
     }
-    )
 // $COVERAGE-ON$
