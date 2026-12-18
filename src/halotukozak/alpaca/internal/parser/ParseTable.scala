@@ -267,13 +267,12 @@ private[parser] object ParseTable:
     import JsonExport.TableFormat
     given MCodec[TableFormat.Cell[Symbol, ParseAction]] = MCodec.derived
     given MCodec[TableFormat[Symbol, ParseAction]] = MCodec.derived
-    MCodec[TableFormat[Symbol, ParseAction]].transform(
-      onWrite = table =>
+    MCodec[TableFormat[Symbol, ParseAction]]
+      .transformed(_ => throw UnsupportedOperationException("ParseTable's export codec is write-only"))(table =>
         (
           endOfInput = Symbol.EOF.name.raw,
           start = Symbol.Start.name.raw,
           states = table.rows.toList.map(_.iterator.map((symbol, action) => (symbol = symbol, action = action)).toList),
         ),
-      onRead = _ => throw UnsupportedOperationException("ParseTable's export codec is write-only"),
-    )
+      )
 // $COVERAGE-ON$

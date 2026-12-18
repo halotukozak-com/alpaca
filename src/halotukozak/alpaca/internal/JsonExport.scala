@@ -7,7 +7,8 @@ package alpaca.internal
 
 import java.nio.file.{Files, Path}
 
-import halotukozak.mcodec.{Json, MCodec}
+import halotukozak.commons.raise.either
+import halotukozak.mcodec.{Json, MCodec, WriteFailure}
 
 import scala.util.control.NonFatal
 
@@ -53,12 +54,15 @@ private[internal] object JsonExport:
     settings.exportDirectory.foreach: dir =>
       val path = Path.of(dir).resolve(s"$name.$suffix.json")
       given MCodec[(version: Int, context: T)] = MCodec.derived
-      val content = Json.write((version = ExportFormatVersion, context = value))
-      try
-        if !Files.exists(path) || Files.readString(path) != content then
-          if path.getParent != null then Files.createDirectories(path.getParent): Unit
-          Files.writeString(path, content): Unit
-      catch
-        case NonFatal(e) =>
-          System.err.println(show"[alpaca] failed to write grammar export to $path: ${e.toString.showRaw}")
+      either[WriteFailure, String](Json.write((version = ExportFormatVersion, context = value))) match
+        case Left(failure) =>
+          System.err.println(show"[alpaca] failed to encode grammar export for $path: ${failure.toString.showRaw}")
+        case Right(content) =>
+          try
+            if !Files.exists(path) || Files.readString(path) != content then
+              if path.getParent != null then Files.createDirectories(path.getParent): Unit
+              Files.writeString(path, content): Unit
+          catch
+            case NonFatal(e) =>
+              System.err.println(show"[alpaca] failed to write grammar export to $path: ${e.toString.showRaw}")
 // $COVERAGE-ON$

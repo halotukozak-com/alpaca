@@ -99,11 +99,8 @@ private[alpaca] object Production:
    */
   def exportCodec(sources: Map[Production, Source]): MCodec[Production] = MCodec
     .derived[(lhs: Printable, rhs: List[Symbol], name: Printable | Null, source: Source)]
-    .transform(
-      onWrite = {
-        case p @ NonEmpty(lhs, rhs, name) => (lhs = lhs.name, rhs = rhs.toList, name = name, source = sources(p))
-        case p @ Empty(lhs, name) => (lhs = lhs.name, rhs = Nil, name = name, source = sources(p))
-      },
-      onRead = _ => throw UnsupportedOperationException("Production's export codec is write-only"),
-    )
+    .transformed(_ => throw UnsupportedOperationException("Production's export codec is write-only")) {
+      case p @ NonEmpty(lhs, rhs, name) => (lhs = lhs.name, rhs = rhs.toList, name = name, source = sources(p))
+      case p @ Empty(lhs, name) => (lhs = lhs.name, rhs = Nil, name = name, source = sources(p))
+    }
 // $COVERAGE-ON$
