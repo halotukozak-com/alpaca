@@ -8,10 +8,10 @@ package lexer
 
 import halotukozak.alpaca.internal.{Printable, Showable, ValidName}
 import halotukozak.alpaca.{ConflictResolution, LexerCtx, Production, ResolutionScope, SepValue}
+import halotukozak.commons.atomic.AtomicInt
 import halotukozak.mcodec.MCodec
 import halotukozak.regex.{Regex, RegexParseError, RegexParser, TokenMatcher}
 
-import java.util.concurrent.atomic.AtomicInteger
 import scala.annotation.unchecked.uncheckedVariance as uv
 import scala.annotation.{compileTimeOnly, publicInBinary, unused}
 import scala.quoted.*
@@ -51,7 +51,7 @@ private[lexer] final case class TokenInfo(
 ) derives ToExprFactory
 
 private[lexer] object TokenInfo:
-  private val counter = AtomicInteger(0)
+  private val counter = AtomicInt(0)
 
   /**
    * Creates a TokenInfo expression from a name and the alternatives of its regex pattern.
