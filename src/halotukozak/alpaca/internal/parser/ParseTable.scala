@@ -121,8 +121,8 @@ private[parser] object ParseTable:
         case None => row.update(symbol, action)
         case Some(existingAction) =>
           conflictResolutionTable.get(existingAction, action)(symbol) match
-            case Some(action) => row.update(symbol, action)
-            case None =>
+            case action: ParseAction => row.update(symbol, action)
+            case null =>
               val path = toPath(stateId, List(symbol))
               (existingAction, action) match
                 case (red1: Reduction, red2: Reduction) => raiseReduceReduceConflict(red1, red2, path)

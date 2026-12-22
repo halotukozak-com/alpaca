@@ -7,6 +7,7 @@ package lexer
 //   type that does not conform
 //   https://github.com/halotukozak-com/alpaca/issues/868
 
+import halotukozak.commons.Maybe
 import halotukozak.alpaca.Token as TokenDef
 import halotukozak.regex.{Regex, Subset, TokenMatcher}
 
@@ -75,7 +76,7 @@ import scala.reflect.NameTransformer
       )
 
   // A token compiled from one case, with the case's position for error reporting.
-  type CompiledRule = (info: TokenInfo, expr: Expr[lexer.Token[?, Ctx, ?]], regex: Option[Regex], pos: Position)
+  type CompiledRule = (info: TokenInfo, expr: Expr[lexer.Token[?, Ctx, ?]], regex: Maybe[Regex], pos: Position)
 
   val tokens = cases.foldLeft(List.empty[CompiledRule]):
     case (acc, CaseDef(tree, None, body)) =>
@@ -228,7 +229,10 @@ import scala.reflect.NameTransformer
     )
   if duplicated.nonEmpty then abortOnErrors()
 
-  val parsed = tokens.flatMap(token => token.regex.map(regex => (info = token.info, pos = token.pos, regex = regex)))
+  val parsed = tokens.flatMap: token =>
+    token.regex match
+      case null => Nil
+      case regex: Regex => List((info = token.info, pos = token.pos, regex = regex))
 
   val shadowing = SubsetChecker.checkRegexes(parsed.map(p => (name = p.info.name, subset = Subset.of(p.regex))))
   val byName = parsed.map(p => p.info.name -> p).toMap

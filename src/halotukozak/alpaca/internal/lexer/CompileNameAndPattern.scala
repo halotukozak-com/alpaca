@@ -7,6 +7,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import halotukozak.alpaca.internal.ValidName
+import halotukozak.commons.Maybe
 import halotukozak.regex.Regex
 
 import scala.annotation.tailrec
@@ -14,8 +15,8 @@ import scala.quoted.*
 
 // $COVERAGE-OFF$
 
-/** A token compiled from one lexer pattern: its name type, info and parsed regex (`None` if invalid). */
-private[lexer] type CompiledPattern = (tokenType: Type[? <: ValidName], info: TokenInfo, regex: Option[Regex])
+/** A token compiled from one lexer pattern: its name type, info and parsed regex (`null` if invalid). */
+private[lexer] type CompiledPattern = (tokenType: Type[? <: ValidName], info: TokenInfo, regex: Maybe[Regex])
 
 /**
  * Compiles a pattern tree into token information during macro expansion.
@@ -53,7 +54,8 @@ private[lexer] def compileNameAndPattern[T: Type](
         Nil
 
   def token(name: String, patterns: List[String], pos: Position): List[CompiledPattern] =
-    ValidName(name, pos).map(TokenInfo(_, patterns, ignored, pos)).toList
+    val valid = ValidName(name, pos)
+    if valid != null then List(TokenInfo(valid, patterns, ignored, pos)) else Nil
 
   @tailrec def loop(tpe: TypeRepr, pattern: Tree): List[CompiledPattern] = (tpe, pattern) match {
     // case x @ "regex" => Token[x.type]
