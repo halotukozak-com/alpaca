@@ -5,7 +5,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import halotukozak.commons.Branch.*
-import halotukozak.commons.raise.{accumulating, Accumulating, Combine, Ior}
+import halotukozak.commons.raise.{!!, accumulating, Accumulating, Combine, Ior, Raise}
 
 import scala.quoted.*
 
@@ -24,7 +24,7 @@ private[internal] final class Diagnostic(
  * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
  * export, that need a valid definition.
  */
-private[internal] type Diagnostics = Accumulating[Diagnostic]
+private[internal] type Diagnostics = ReportingScope
 
 /**
  * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers that something was
@@ -36,7 +36,7 @@ inline private[internal] def reporting[A](inline block: Diagnostics ?=> A): A =
   if !result.hasValue then throw new scala.quoted.runtime.StopMacroExpansion
   else result.value
 
-private final class ReportingScope(using scope: Accumulating[Unit]) extends Diagnostics:
+private[internal] final class ReportingScope(using scope: Accumulating[Unit]) extends Raise[Diagnostic]:
   private def report(e: Diagnostic): Unit =
     e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
 
@@ -44,9 +44,11 @@ private final class ReportingScope(using scope: Accumulating[Unit]) extends Diag
     report(e)
     scope.raise(())
 
-  override def recover[A](e: Diagnostic, value: A): A =
+  /** Reports `e` and goes on with `value`. */
+  def recover[A](e: Diagnostic, value: A): A =
     report(e)
-    scope.recover((), value)
+    // `!!` on a `Both` notes its error in an accumulating scope and gives its value
+    Ior.Both((), value).!!
 
   def hasErrors: Boolean = scope.hasErrors
   def abortOnErrors(): Unit = scope.abortOnErrors()
