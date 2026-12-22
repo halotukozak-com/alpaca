@@ -44,9 +44,9 @@ private final class ReportingScope(using scope: Accumulating[Unit]) extends Diag
     report(e)
     scope.raise(())
 
-  override def recover[A](e: Diagnostic, value: A): A =
+  override def raiseWithValue[A](e: Diagnostic, value: A): A =
     report(e)
-    scope.recover((), value)
+    scope.raiseWithValue((), value)
 
   def hasErrors: Boolean = scope.hasErrors
   def abortOnErrors(): Unit = scope.abortOnErrors()
@@ -58,7 +58,7 @@ private final class ReportingScope(using scope: Accumulating[Unit]) extends Diag
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
-  summon[Diagnostics].recover(Diagnostic(message, pos), summon[Default[T]]())
+  summon[Diagnostics].raiseWithValue(Diagnostic(message, pos), summon[Default[T]]())
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
