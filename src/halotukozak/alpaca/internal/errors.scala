@@ -20,23 +20,21 @@ private[internal] final class Diagnostic(
 )
 
 /**
- * The errors a macro expansion has reported so far. It is the scope [[reporting]] opens, as a `given` for [[error]]
- * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
- * export, that need a valid definition.
- */
-private[internal] type Diagnostics = ReportingScope
-
-/**
  * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers that something was
  * reported, for `hasErrors` and [[abortOnErrors]]. An aborted expansion is aborted again here, without a second report.
  */
 inline private[internal] def reporting[A](inline block: Diagnostics ?=> A): A =
   given Combine[Unit] = (_, _) => ()
-  val result = accumulating[Unit, A](block(using new ReportingScope))
+  val result = accumulating[Unit, A](block(using new Diagnostics))
   if !result.hasValue then throw new scala.quoted.runtime.StopMacroExpansion
   else result.value
 
-private[internal] final class ReportingScope(using scope: Accumulating[Unit]) extends Raise[Diagnostic]:
+/**
+ * The errors a macro expansion has reported so far. It is the scope [[reporting]] opens, as a `given` for [[error]]
+ * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
+ * export, that need a valid definition.
+ */
+private[internal] final class Diagnostics(using scope: Accumulating[Unit]) extends Raise[Diagnostic]:
   private def report(e: Diagnostic): Unit =
     e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
 
