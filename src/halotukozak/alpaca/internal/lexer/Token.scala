@@ -9,6 +9,7 @@ package lexer
 import halotukozak.alpaca.internal.{Printable, Showable, ValidName}
 import halotukozak.alpaca.{ConflictResolution, LexerCtx, Production, ResolutionScope, SepValue}
 import halotukozak.commons.atomic.AtomicInt
+import halotukozak.commons.{?>, takeIf, Maybe}
 import halotukozak.mcodec.MCodec
 import halotukozak.regex.{Regex, RegexParseError, RegexParser, TokenMatcher}
 
@@ -91,12 +92,13 @@ private[lexer] object TokenInfo:
         val parsed = for alternative <- alternatives yield RegexParser.parse(alternative).onLeft(reportInvalid)
         parsed.forall(_.isRight)
 
-    val regex: Option[Regex] = if hasValidAlternatives then
+    val regex: Maybe[Regex] = if hasValidAlternatives then
       RegexParser
         .parse(pattern)
         .onLeft(reportInvalid)
         .toOption
-        .filter: regex =>
+        .orNull[Maybe[Regex]]
+        .?>(_.takeIf: regex =>
           if regex.nullable then
             error(
               //format: off
@@ -121,8 +123,8 @@ private[lexer] object TokenInfo:
                   //format: on
                   pos,
                 )
-              case Nil => true
-    else None
+              case Nil => true)
+    else null
 
     (
       tokenType = ConstantType(StringConstant(name)).asType.asInstanceOf[Type[? <: ValidName]],

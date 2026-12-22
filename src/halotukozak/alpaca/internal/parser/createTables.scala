@@ -6,6 +6,7 @@ package parser
 // capture checking is off here: `tables.parseTable` does not conform to `RuntimeTable[Ctx]` under capture checking
 //   https://github.com/halotukozak-com/alpaca/issues/868
 
+import halotukozak.commons.{?:, Maybe}
 import halotukozak.alpaca.internal.Csv.toCsv
 import halotukozak.alpaca.internal.lexer.Token
 import halotukozak.mcodec.MCodec
@@ -243,7 +244,7 @@ object Tables:
       do
         error(
           show"Production ${duplicate.production} is already defined at line ${first.source.line + 1}",
-          duplicate.source.toPosition.getOrElse(Position.ofMacroExpansion),
+          duplicate.source.toPosition ?: Position.ofMacroExpansion,
         )
 
       // a name has to pick out a single production whether or not the resolutions refer to it
@@ -253,7 +254,7 @@ object Tables:
       do
         error(
           show"Production name '${duplicate.production.name.nn}' is already used by ${first.production}; give each production its own name",
-          duplicate.source.toPosition.getOrElse(Position.ofMacroExpansion),
+          duplicate.source.toPosition ?: Position.ofMacroExpansion,
         )
       abortOnErrors()
 
@@ -338,16 +339,16 @@ object Tables:
           )
       }
 
-      val givenResolutions: Option[Term] = Implicits.search(TypeRepr.of[Resolutions[p]]) match
-        case _: NoMatchingImplicits => None
+      val givenResolutions: Maybe[Term] = Implicits.search(TypeRepr.of[Resolutions[p]]) match
+        case _: NoMatchingImplicits => null
         case failure: ImplicitSearchFailure => errorAndAbort(failure.explanation.showRaw, Position.ofMacroExpansion)
-        case success: ImplicitSearchSuccess => Some(success.tree)
+        case success: ImplicitSearchSuccess => success.tree
 
       // a missing given just means no resolutions; any other failure to read them is reported where they're defined,
       // since silently ignoring them would surface later as a seemingly unresolved conflict
       val resolutionExprs = givenResolutions match {
-        case None => Nil
-        case Some(givenRef) =>
+        case null => Nil
+        case givenRef: Term @unchecked =>
           val givenSymbol = givenRef.symbol
 
           def unsupported(pos: Position): Nothing = errorAndAbort(
@@ -440,8 +441,8 @@ object Tables:
       // parser object's own <init>) would deadlock against `given Resolutions[P]` instances
       // that refer back to the parser object (e.g. via `Production(MyParser.SomeRule, ...)`)
       val referenceGivenResolutions: Expr[Unit] = givenResolutions match
-        case Some(givenRef) => '{ lazy val _ = ${ givenRef.asExprOf[Resolutions[p]] } }
-        case None => '{ () }
+        case null => '{ () }
+        case givenRef: Term @unchecked => '{ lazy val _ = ${ givenRef.asExprOf[Resolutions[p]] } }
 
       '{
         $referenceGivenResolutions

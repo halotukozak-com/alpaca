@@ -9,7 +9,7 @@ final class JsonExportTest extends AnyFunSuite:
 
   test("wraps the written value in a version envelope") {
     val dir = Files.createTempDirectory("alpaca-export-test")
-    given GrammarExportSettings = GrammarExportSettings(exportDirectory = Some(dir.toString))
+    given GrammarExportSettings = GrammarExportSettings(exportDirectory = dir.toString)
 
     JsonExport.maybeWrite("Foo", "tokens", "hello")
 
@@ -19,7 +19,7 @@ final class JsonExportTest extends AnyFunSuite:
 
   test("skips rewriting the file when the content is unchanged") {
     val dir = Files.createTempDirectory("alpaca-export-test")
-    given GrammarExportSettings = GrammarExportSettings(exportDirectory = Some(dir.toString))
+    given GrammarExportSettings = GrammarExportSettings(exportDirectory = dir.toString)
     val path = dir.resolve("Foo.tokens.json")
 
     JsonExport.maybeWrite("Foo", "tokens", "hello")
@@ -30,7 +30,7 @@ final class JsonExportTest extends AnyFunSuite:
   }
 
   test("does nothing when no export directory is configured") {
-    given GrammarExportSettings = GrammarExportSettings(exportDirectory = None)
+    given GrammarExportSettings = GrammarExportSettings(exportDirectory = null)
 
     JsonExport.maybeWrite("Foo", "tokens", "hello") // must not throw
   }

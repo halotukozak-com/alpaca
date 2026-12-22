@@ -6,6 +6,7 @@ package parser
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.{?:, Maybe}
 import halotukozak.alpaca.internal.Showable
 
 import scala.annotation.tailrec
@@ -53,22 +54,22 @@ private[parser] object ConflictResolutionTable:
      * @param first  the first parse action
      * @param second the second parse action
      * @param symbol the symbol causing the conflict
-     * @return Some(action) if one action has precedence, None otherwise
+     * @return the action that has precedence, or `null` if neither does
      */
-    def get(first: ParseAction, second: ParseAction)(symbol: Symbol): Option[ParseAction] = {
+    def get(first: ParseAction, second: ParseAction)(symbol: Symbol): Maybe[ParseAction] = {
       extension (action: ParseAction)
         def toConflictKey: ConflictKey = action match
           case ParseAction.Reduction(prod) => ConflictKey.Reduction(prod)
           case _: ParseAction.Shift => ConflictKey.Shift(symbol.name)
 
-      def winsOver(first: ParseAction, second: ParseAction): Option[ParseAction] = {
+      def winsOver(first: ParseAction, second: ParseAction): Maybe[ParseAction] = {
         val to = second.toConflictKey
         val queue = mutable.ArrayDeque[ConflictKey](first.toConflictKey)
 
         @tailrec
-        def loop(visited: Set[ConflictKey]): Option[ParseAction] = queue.removeHeadOption() match
-          case None => None
-          case Some(`to`) => Some(first)
+        def loop(visited: Set[ConflictKey]): Maybe[ParseAction] = queue.removeHeadOption() match
+          case None => null
+          case Some(`to`) => first
           case Some(head) if visited contains head => loop(visited)
           case Some(head) =>
             table.get(head).foreach(afters => queue.appendAll(afters.keys))
@@ -77,7 +78,7 @@ private[parser] object ConflictResolutionTable:
         loop(Set.empty)
       }
 
-      winsOver(first, second).orElse(winsOver(second, first))
+      winsOver(first, second) ?: winsOver(second, first)
     }
 
     def verifyNoConflicts()(using Quotes, Diagnostics): Unit = {

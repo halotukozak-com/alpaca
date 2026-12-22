@@ -4,6 +4,8 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.Maybe
+
 /**
  * Configuration for exporting a lexer's and a parser's grammar as JSON during
  * compilation, for external tooling (e.g. an IDE plugin) that needs a grammar's
@@ -14,7 +16,7 @@ import language.experimental.separationChecking
  *   `<name>.table.json` files into; `None` writes nothing
  */
 // $COVERAGE-OFF$
-private[internal] final case class GrammarExportSettings(exportDirectory: Option[String])
+private[internal] final case class GrammarExportSettings(exportDirectory: Maybe[String])
 
 private[internal] object GrammarExportSettings:
   private final val DirectoryEnvVar = "ALPACA_GRAMMAR_EXPORT_DIR"
@@ -23,6 +25,6 @@ private[internal] object GrammarExportSettings:
   // CompilationInfo.XmacroSettings is @experimental, and being @experimental is
   // contagious to every caller of the lexer/parser macros.
   given GrammarExportSettings = GrammarExportSettings(
-    exportDirectory = sys.env.get(DirectoryEnvVar),
+    exportDirectory = sys.env.get(DirectoryEnvVar).orNull,
   )
 // $COVERAGE-ON$

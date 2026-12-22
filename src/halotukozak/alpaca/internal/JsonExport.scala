@@ -51,7 +51,8 @@ private[internal] object JsonExport:
    *  `<name>.<suffix>.json` in the configured export directory, if any; a no-op otherwise.
    */
   def maybeWrite[T: MCodec](name: String, suffix: String, value: => T)(using settings: GrammarExportSettings): Unit =
-    settings.exportDirectory.foreach: dir =>
+    val dir = settings.exportDirectory
+    if dir != null then
       val path = Path.of(dir).resolve(s"$name.$suffix.json")
       given MCodec[(version: Int, context: T)] = MCodec.derived
       either[WriteFailure, String](Json.write((version = ExportFormatVersion, context = value))) match
