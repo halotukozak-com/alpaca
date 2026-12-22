@@ -87,10 +87,10 @@ private[internal] def abortOnErrors()(using Diagnostics): Unit =
  * at the macro expansion, with the message naming where `source` is.
  */
 private def locate(using quotes: Quotes)(message: Shown, source: Source): (Shown, quotes.reflect.Position) =
-  source.toPosition match
-    case null =>
-      (show"$message\n(declared at ${source.file.showRaw}:${source.line + 1})", quotes.reflect.Position.ofMacroExpansion)
-    case pos: quotes.reflect.Position => (message, pos)
+  val pos = source.toPosition
+  if pos != null then (message, pos)
+  else
+    (show"$message\n(declared at ${source.file.showRaw}:${source.line + 1})", quotes.reflect.Position.ofMacroExpansion)
 
 /**
  * `message`, naming where `pos` is when the compiler shows the error elsewhere.

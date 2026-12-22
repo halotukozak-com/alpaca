@@ -35,8 +35,7 @@ private[alpaca] object ValidName:
    * @param name the token name to validate
    * @return the name if it is valid, `null` once it has been reported
    */
-  private[internal] def apply(using Quotes, Diagnostics)(name: String, pos: quotes.reflect.Position)
-    : Maybe[ValidName] =
+  private[internal] def apply(using Quotes, Diagnostics)(name: String, pos: quotes.reflect.Position): Maybe[ValidName] =
     name match
       case "" => error(show"Invalid token name: it is empty", pos)
       case invalid @ "_" => error(show"Invalid token name: ${Printable(invalid)}", pos)

@@ -4,7 +4,7 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.{getOrNull, Maybe}
+import halotukozak.commons.Maybe
 
 /**
  * Where the `parser` macro writes its debug files (productions, parse and action tables, conflict resolutions)
@@ -28,6 +28,6 @@ private[internal] object DebugSettings:
   // that API is @experimental, and being @experimental is contagious to every caller of
   // the lexer/parser macros -- forcing consumers of this library onto -experimental too.
   given DebugSettings = DebugSettings(
-    debugDirectory = sys.env.getOrNull(DirectoryEnvVar),
+    debugDirectory = sys.env.get(DirectoryEnvVar).orNull,
   )
 // $COVERAGE-ON$

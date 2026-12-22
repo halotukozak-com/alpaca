@@ -348,7 +348,7 @@ object Tables:
       // since silently ignoring them would surface later as a seemingly unresolved conflict
       val resolutionExprs = givenResolutions match {
         case null => Nil
-        case givenRef: Term =>
+        case givenRef: Term @unchecked =>
           val givenSymbol = givenRef.symbol
 
           def unsupported(pos: Position): Nothing = errorAndAbort(
@@ -442,7 +442,7 @@ object Tables:
       // that refer back to the parser object (e.g. via `Production(MyParser.SomeRule, ...)`)
       val referenceGivenResolutions: Expr[Unit] = givenResolutions match
         case null => '{ () }
-        case givenRef: Term => '{ lazy val _ = ${ givenRef.asExprOf[Resolutions[p]] } }
+        case givenRef: Term @unchecked => '{ lazy val _ = ${ givenRef.asExprOf[Resolutions[p]] } }
 
       '{
         $referenceGivenResolutions

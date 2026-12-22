@@ -4,7 +4,7 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.{getOrNull, Maybe}
+import halotukozak.commons.Maybe
 
 /**
  * Configuration for exporting a lexer's and a parser's grammar as JSON during
@@ -25,6 +25,6 @@ private[internal] object GrammarExportSettings:
   // CompilationInfo.XmacroSettings is @experimental, and being @experimental is
   // contagious to every caller of the lexer/parser macros.
   given GrammarExportSettings = GrammarExportSettings(
-    exportDirectory = sys.env.getOrNull(DirectoryEnvVar),
+    exportDirectory = sys.env.get(DirectoryEnvVar).orNull,
   )
 // $COVERAGE-ON$

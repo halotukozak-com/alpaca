@@ -54,9 +54,8 @@ private[lexer] def compileNameAndPattern[T: Type](
         Nil
 
   def token(name: String, patterns: List[String], pos: Position): List[CompiledPattern] =
-    ValidName(name, pos) match
-      case null => Nil
-      case valid: ValidName => List(TokenInfo(valid, patterns, ignored, pos))
+    val valid = ValidName(name, pos)
+    if valid != null then List(TokenInfo(valid, patterns, ignored, pos)) else Nil
 
   @tailrec def loop(tpe: TypeRepr, pattern: Tree): List[CompiledPattern] = (tpe, pattern) match {
     // case x @ "regex" => Token[x.type]
