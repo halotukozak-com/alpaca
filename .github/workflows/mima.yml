@@ -43,6 +43,7 @@ jobs:
   mima:
     name: MiMa (binary)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,9 +53,11 @@ jobs:
         with:
           java-version: 25
           distribution: 'temurin'
-      - name: Setup coursier cache
-        uses: coursier/cache-action@v9.0
       - uses: VirtusLab/scala-cli-setup@v1
+      - name: Restore dependencies cache
+        uses: ./.github/actions/deps-cache
+        with:
+          add-prefetched: false
       - name: Check binary and TASTy compatibility
         id: mima
         env:
@@ -292,3 +295,29 @@ jobs:
           else
             gh api --method POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/mima-comment.md" >/dev/null
           fi
+      - name: Upload dependencies cache delta
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/deps-cache
+        with:
+          mode: upload-delta
+          name: mima
+
+  save-deps-cache:
+    name: Save dependencies cache
+    needs: [mima]
+    if: >-
+      !cancelled() && github.event_name == 'push' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    # the workflows of one push save one after another, each adding to the entry of the previous one
+    concurrency:
+      group: deps-cache-save
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/deps-cache
+        with:
+          mode: save
