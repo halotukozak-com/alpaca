@@ -2,6 +2,7 @@ package halotukozak.userland
 
 import halotukozak.alpaca.*
 import halotukozak.alpaca.ParserError.EndOfInput
+import halotukozak.commons.{?>}
 import org.scalatest.LoneElement
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
@@ -43,7 +44,7 @@ final class ParseTableRuntimeTest extends AnyFunSuite with Matchers with LoneEle
     val lexemes = CalcLexer.tokenize("1++2").getOrThrow
 
     val error = errorsOf(CalcParser.parse(lexemes)).loneElement
-    error.unexpected.map(l => (l.name: String, l.text)) shouldBe Some(("+", "+"))
+    error.unexpected.?>(l => (l.name: String, l.text)) shouldBe (("+", "+"))
     error.expected shouldBe List("Num")
     error.message shouldBe """Unexpected + "+". Expected one of: Num"""
   }
@@ -52,9 +53,9 @@ final class ParseTableRuntimeTest extends AnyFunSuite with Matchers with LoneEle
     val lexemes = CalcLexer.tokenize("1+").getOrThrow
 
     val error = errorsOf(CalcParser.parse(lexemes)).loneElement
-    error.unexpected shouldBe None
+    error.unexpected shouldBe null
     error.expected shouldBe List("Num")
-    error.last.map(_.text) shouldBe Some("+")
+    error.last.?>(_.text) shouldBe "+"
     error.message shouldBe """Unexpected end of input after + "+". Expected one of: Num"""
   }
 

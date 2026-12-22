@@ -4,6 +4,7 @@ package alpaca
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.{?:, ?>, Maybe}
 import halotukozak.alpaca.internal.*
 import halotukozak.alpaca.internal.lexer.{Lexeme, Token}
 import halotukozak.alpaca.internal.parser.productionImpl
@@ -130,29 +131,28 @@ sealed trait Rule[Value]:
  *
  * The type member `Fields` is the lexer context's fields, which the lexemes carry. `parse` returns errors with
  * the fields of the lexemes it was given, so positions are the lexer context's fields, e.g.
- * `error.unexpected.map(_.line)`, or `error.last.map(_.line)` at the end of the input. In a signature, write that type
+ * `error.unexpected.?>(_.line)`, or `error.last.?>(_.line)` at the end of the input. In a signature, write that type
  * as `MyLexer.ParserError`; plain `ParserError` is an error over any lexemes, without their fields.
  */
 sealed abstract class ParserError:
   /** The lexer context's fields, which the lexemes carry. */
   type Fields <: AnyNamedTuple
 
-  /** The lexeme the parser could not accept; `None` when the input ended too early. */
-  val unexpected: Option[Lexeme[?, ?] withFields Fields]
+  /** The lexeme the parser could not accept; `null` when the input ended too early. */
+  val unexpected: Maybe[Lexeme[?, ?] withFields Fields]
 
   /** What the grammar would have accepted at that point: token names and [[ParserError.EndOfInput]], sorted. */
   val expected: List[String | ParserError.EndOfInput]
 
-  /** At the end of the input, the last lexeme before it; `None` when the input is empty or the error is not at the end. */
-  val last: Option[Lexeme[?, ?] withFields Fields]
+  /** At the end of the input, the last lexeme before it; `null` when the input is empty or the error is not at the end. */
+  val last: Maybe[Lexeme[?, ?] withFields Fields]
 
   /** A readable description, e.g. `Unexpected PLUS "+". Expected one of: Num`. */
   def message: String = {
     def describe(lexeme: Lexeme[?, ?]): Shown = show"""${Printable(lexeme.name)} "${Printable(lexeme.text)}""""
 
-    val what = unexpected match
-      case Some(lexeme) => describe(lexeme)
-      case None => show"end of input${last.fold(show"")(lexeme => show" after ${describe(lexeme)}")}"
+    def after: Shown = last.?>(lexeme => show" after ${describe(lexeme)}") ?: show""
+    val what = unexpected.?>(describe(_)) ?: show"end of input$after"
     show"Unexpected $what. Expected one of: ${expected.mkShow(", ")}"
   }
 
@@ -170,9 +170,9 @@ object ParserError:
     case name: String => Printable(name).show
 
   private[alpaca] def apply[LexemeFields <: AnyNamedTuple](
-    unexpectedLexeme: Option[Lexeme[?, ?] withFields LexemeFields],
+    unexpectedLexeme: Maybe[Lexeme[?, ?] withFields LexemeFields],
     expectedInput: List[String | EndOfInput],
-    lastLexeme: Option[Lexeme[?, ?] withFields LexemeFields],
+    lastLexeme: Maybe[Lexeme[?, ?] withFields LexemeFields],
   ): ParserError withFields LexemeFields = new ParserError:
     type Fields = LexemeFields
     val unexpected = unexpectedLexeme

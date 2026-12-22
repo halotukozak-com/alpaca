@@ -240,17 +240,19 @@ parsed.toOption                   // Some(ast), or None
 parsed.toEither                   // Right(ast), or Left(errors)
 ```
 
-A `ParserError` is plain data: it carries the lexeme the parser could not accept (`unexpected`, `None` when the input ended too early), what the grammar would have accepted there (`expected`, token names and `ParserError.EndOfInput`), and, at the end of the input, the last lexeme before it (`last`, otherwise `None`). The errors `parse` returns have a `Fields` type member, the lexer context's fields that the lexemes carry (in a signature, write their type as `BrainLexer.ParserError`; see [Naming the Types](lexer.md#naming-the-types)), so the error's position is in the lexer context's fields: `error.unexpected.map(_.line)` and `error.unexpected.map(_.column)` with `LexerCtx.Default`, a compile error when the context has no such field. At the end of the input, read the position from `error.last` instead. Its `message` names the lexemes but no position, e.g. for `1 + + 2` in a grammar of numbers and `+`:
+A `ParserError` is plain data: it carries the lexeme the parser could not accept (`unexpected`, `null` when the input ended too early), what the grammar would have accepted there (`expected`, token names and `ParserError.EndOfInput`), and, at the end of the input, the last lexeme before it (`last`, otherwise `null`). The errors `parse` returns have a `Fields` type member, the lexer context's fields that the lexemes carry (in a signature, write their type as `BrainLexer.ParserError`; see [Naming the Types](lexer.md#naming-the-types)), so the error's position is in the lexer context's fields: `error.unexpected.?>(_.line)` and `error.unexpected.?>(_.column)` with `LexerCtx.Default`, a compile error when the context has no such field. At the end of the input, read the position from `error.last` instead. Its `message` names the lexemes but no position, e.g. for `1 + + 2` in a grammar of numbers and `+`:
 
 ```
 Unexpected PLUS "+". Expected one of: NUMBER
 ```
 
 ```scala sc-compile-with:brain-tokenize
+import halotukozak.commons.?>
+
 BrainParser.parse(BrainLexer.tokenize("[+").getOrThrow) match
   case Result.Failure(_, _, errors) =>
     println(errors.head.message)    // Unexpected end of input after inc "+". Expected one of: dec, inc, jumpBack, jumpForward, next, prev, print, read
-    println(errors.head.last.map(last => (last.line, last.column))) // Some((1,2))
+    println(errors.head.last.?>(last => (last.line, last.column))) // (1,2)
     println(errors.head.expected)   // List(dec, inc, jumpBack, jumpForward, next, prev, print, read)
   case Result.Success(_, _) => ()
 ```
@@ -260,6 +262,8 @@ BrainParser.parse(BrainLexer.tokenize("[+").getOrThrow) match
 By default the parser stops at the first error, so `errors` has one element. An `ErrorHandling[Ctx]` for your parser context, built with `ErrorHandling.forParser`, can tell it to skip the unexpected input and go on instead -- as a lexer's is built with `ErrorHandling.forLexer` (see [Error Recovery](lexer-error-recovery.md#error-handling-strategies)). Every skip is still reported as a `ParserError`, and if parsing then reaches the end, its value is the failure's `recovered`:
 
 ```scala sc-compile-with:brain-tokenize
+import halotukozak.commons.?>
+
 case class RecoveringCtx() extends ParserCtx
 
 given ErrorHandling[RecoveringCtx] = ErrorHandling.forParser(_ => ErrorHandling.Strategy.SkipOne)
@@ -271,7 +275,7 @@ object RecoveringParser extends Parser[RecoveringCtx]:
 RecoveringParser.parse(BrainLexer.tokenize("++>+").getOrThrow) match
   case Result.Failure(_, recovered, errors) =>
     println(recovered)                     // Some(3)
-    println(errors.flatMap(_.unexpected).map(_.text)) // List(>)
+    println(errors.map(_.unexpected.?>(_.text))) // List(>)
   case Result.Success(_, _) => ()
 ```
 
@@ -288,6 +292,8 @@ The handler is given the `ParserError`, so it can decide per error -- for exampl
 In the handler, `ctx` works as in the parser's actions: assigning a field changes the context the parser goes on with.
 
 ```scala sc-compile-with:brain-tokenize
+import halotukozak.commons.?>
+
 case class BudgetCtx(skipsLeft: Int = 1) extends ParserCtx
 
 given ErrorHandling[BudgetCtx] = ErrorHandling.forParser: _ =>
@@ -304,7 +310,7 @@ BudgetParser.parse(BrainLexer.tokenize("+>+<+").getOrThrow) match
   case Result.Failure(ctx, recovered, errors) =>
     println(ctx.skipsLeft)                             // 0
     println(recovered)                                 // None: the second skip was refused
-    println(errors.flatMap(_.unexpected).map(_.text))  // List(>, <)
+    println(errors.map(_.unexpected.?>(_.text)))       // List(>, <)
   case Result.Success(_, _) => ()
 ```
 

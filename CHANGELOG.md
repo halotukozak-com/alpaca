@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `ParserError.unexpected` and `ParserError.last` are the lexeme or `null` (`Maybe`), not an `Option`: write `error.unexpected.?>(_.line)` instead of `error.unexpected.map(_.line)`, with `import halotukozak.commons.?>`.
+
 ## [1.0.0-RC5] - 2026-10-23
 
 ### Added

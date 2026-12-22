@@ -10,7 +10,7 @@ import halotukozak.alpaca.internal.lexer.Lexeme
 import halotukozak.alpaca.internal.parser.{Tables, *}
 import halotukozak.alpaca.internal.{fieldsTpeFrom, refinementTpeFrom, withDefault, RevertedArray, *}
 import halotukozak.alpaca.{ErrorHandling, ParserCtx, ParserError, ProductionDefinition, ProductionScope, Result}
-import halotukozak.commons.Maybe
+import halotukozak.commons.{headOrNull, lastOrNull, Maybe}
 
 import scala.NamedTuple.AnyNamedTuple
 import scala.annotation.{publicInBinary, tailrec, unused}
@@ -75,7 +75,7 @@ abstract class Parser[Ctx <: ParserCtx](
    * exception: it comes back as a [[Result.Failure]] listing the [[ParserError]]s.
    *
    * @tparam LexemeFields the lexer context's fields, which the lexemes carry; the errors carry them too, so
-   *                      `error.unexpected.map(_.line)` compiles when they have a `line`
+   *                      `error.unexpected.?>(_.line)` compiles when they have a `line`
    * @param lexemes the list of lexemes to parse
    * @return the value the root rule produced, or the errors that stopped the parser, with the context either way
    */
@@ -123,13 +123,13 @@ abstract class Parser[Ctx <: ParserCtx](
         case head :: _ => (head, Terminal(Printable(head.name)))
       tables.parseTable.get(stateStack.last, nextSymbol) match {
         case null =>
-          val last = if remaining.isEmpty then lexemes.lastOption else None
+          val last = if remaining.isEmpty then lexemes.lastOrNull else null
           val expectedTerminals = tables.parseTable.expectedTerminals(stateStack)
           val expected = expectedTerminals
             .map[String | ParserError.EndOfInput]:
               case Symbol.EOF => ParserError.EndOfInput
               case terminal => terminal.displayName.raw
-          val error = ParserError(remaining.headOption, expected, last)
+          val error = ParserError(remaining.headOrNull, expected, last)
           errors += error
           // the end of the input cannot be skipped
           val handled = errorHandling(ctx, error)

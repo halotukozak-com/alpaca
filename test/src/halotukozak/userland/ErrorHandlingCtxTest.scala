@@ -1,6 +1,7 @@
 package halotukozak.userland
 
 import halotukozak.alpaca.*
+import halotukozak.commons.{?:, ?>}
 import org.scalatest.LoneElement
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
@@ -32,7 +33,7 @@ val SkipCountLexer = lexer[SkipCountCtx]:
 final case class SkipBudgetCtx(skipsLeft: Int = 1, seen: List[String] = Nil) extends ParserCtx
 
 given ErrorHandling[SkipBudgetCtx] = ErrorHandling.forParser: error =>
-  ctx.seen :+= error.unexpected.fold("end")(_.text)
+  ctx.seen :+= error.unexpected.?>(_.text) ?: "end"
   if ctx.skipsLeft == 0 then ErrorHandling.Strategy.Stop
   else
     ctx.skipsLeft -= 1

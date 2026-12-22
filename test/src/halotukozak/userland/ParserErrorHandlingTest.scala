@@ -1,6 +1,7 @@
 package halotukozak.userland
 
 import halotukozak.alpaca.*
+import halotukozak.commons.{?>}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -19,7 +20,7 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
         case Result.Success(_, _) => fail("expected a failure")
 
   extension (error: ParserError { type Fields = CalcLexer.LexemeFields })
-    private def at: (text: String, column: Int) = (error.unexpected.get.text, error.unexpected.get.column)
+    private def at: (text: String, column: Int) = (error.unexpected.nn.text, error.unexpected.nn.column)
 
   case class StoppingContext() extends ParserCtx
   case class SkippingContext() extends ParserCtx
@@ -96,7 +97,7 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
   test("SkipOne cannot skip the end of the input") {
     val result = SkippingParser.parse(CalcLexer.tokenize("1+").getOrThrow).failure
     result.recovered shouldBe None
-    result.errors.map(_.unexpected.map(_.name: String)) shouldBe List(None)
+    result.errors.map(_.unexpected.?>(_.name: String)) shouldBe List(null)
   }
 
   test("input without errors is a success whatever the strategy") {
@@ -120,7 +121,7 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
   test("SkipToNextMatch reaches the end of the input when nothing further is acceptable") {
     val result = SkipAheadParser.parse(CalcLexer.tokenize("1+++").getOrThrow).failure
     result.recovered shouldBe None
-    result.errors.map(_.unexpected.map(_.name: String)) shouldBe List(Some("+"), None)
+    result.errors.map(_.unexpected.?>(_.name: String)) shouldBe List("+", null)
   }
 
   test("SkipToNextMatch skips a lexeme that only a merged LALR(1) lookahead reduces on") {
@@ -178,7 +179,7 @@ final class ParserErrorHandlingTest extends AnyFunSuite with Matchers:
 
   test("getOrThrow throws every error, one message per line") {
     val exception = intercept[ParserException](SkippingParser.parse(CalcLexer.tokenize("1++2++3").getOrThrow).getOrThrow)
-    exception.errors.map(_.unexpected.map(_.text)) shouldBe List(Some("+"), Some("+"))
+    exception.errors.map(_.unexpected.?>(_.text)) shouldBe List("+", "+")
     exception.getMessage shouldBe """Unexpected + "+". Expected one of: Num
                                     |Unexpected + "+". Expected one of: Num""".stripMargin
   }

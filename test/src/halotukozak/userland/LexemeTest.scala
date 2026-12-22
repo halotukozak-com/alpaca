@@ -47,5 +47,5 @@ final class LexemeTest extends AnyFunSuite with Matchers with LoneElement:
     val second = parseError("1 + +")
     first shouldBe second
     first.hashCode shouldBe second.hashCode
-    first.toString shouldBe """ParserError(Some(Lexeme(PLUS, (), "+", column = 5, line = 1)),List(NUM),None)"""
+    first.toString shouldBe """ParserError(Lexeme(PLUS, (), "+", column = 5, line = 1),List(NUM),null)"""
   }

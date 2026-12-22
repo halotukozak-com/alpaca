@@ -1,6 +1,7 @@
 package halotukozak.userland
 
 import halotukozak.alpaca.*
+import halotukozak.commons.{?>}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
@@ -291,8 +292,8 @@ final class ParserApiTest extends AnyFunSuite with Matchers:
   test("a token where none can follow reports the token and the expected terminals") {
     CalcApiParser.parse(CalcLexer.tokenize("a 123 4 + 5").getOrThrow) match
       case Result.Failure(_, None, error :: Nil) =>
-        error.unexpected.map(lexeme => (lexeme.name, lexeme.value)) shouldBe Some(("NUMBER", 123))
-        error.last shouldBe None
+        error.unexpected.?>(lexeme => (lexeme.name, lexeme.value)) shouldBe (("NUMBER", 123))
+        error.last shouldBe null
         error.expected shouldBe List[String | ParserError.EndOfInput](
           ParserError.EndOfInput,
           "ASSIGN",
