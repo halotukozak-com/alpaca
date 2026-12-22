@@ -5,7 +5,7 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import halotukozak.commons.Branch.*
-import halotukozak.commons.raise.{!!, accumulating, Accumulating, Combine, Ior, Raise}
+import halotukozak.commons.raise.{accumulating, Accumulating, Combine, Ior}
 
 import scala.quoted.*
 
@@ -20,21 +20,23 @@ private[internal] final class Diagnostic(
 )
 
 /**
+ * The errors a macro expansion has reported so far. It is the scope [[reporting]] opens, as a `given` for [[error]]
+ * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
+ * export, that need a valid definition.
+ */
+private[internal] type Diagnostics = Accumulating[Diagnostic]
+
+/**
  * Runs one macro expansion. [[error]] and [[errorAndAbort]] report at once; the scope only remembers that something was
  * reported, for `hasErrors` and [[abortOnErrors]]. An aborted expansion is aborted again here, without a second report.
  */
 inline private[internal] def reporting[A](inline block: Diagnostics ?=> A): A =
   given Combine[Unit] = (_, _) => ()
-  val result = accumulating[Unit, A](block(using new Diagnostics))
+  val result = accumulating[Unit, A](block(using new ReportingScope))
   if !result.hasValue then throw new scala.quoted.runtime.StopMacroExpansion
   else result.value
 
-/**
- * The errors a macro expansion has reported so far. It is the scope [[reporting]] opens, as a `given` for [[error]]
- * and [[errorAndAbort]]; `hasErrors` tells whether any was reported, e.g. to skip side effects, such as the grammar
- * export, that need a valid definition.
- */
-private[internal] final class Diagnostics(using scope: Accumulating[Unit]) extends Raise[Diagnostic]:
+private final class ReportingScope(using scope: Accumulating[Unit]) extends Diagnostics:
   private def report(e: Diagnostic): Unit =
     e.quotes.reflect.report.error(withLocation(using e.quotes)(e.message, e.position), e.position)
 
@@ -42,11 +44,9 @@ private[internal] final class Diagnostics(using scope: Accumulating[Unit]) exten
     report(e)
     scope.raise(())
 
-  /** Reports `e` and goes on with `value`. */
-  def recover[A](e: Diagnostic, value: A): A =
+  override def raiseWithValue[A](e: Diagnostic, value: A): A =
     report(e)
-    // `!!` on a `Both` notes its error in an accumulating scope and gives its value
-    Ior.Both((), value).!!
+    scope.raiseWithValue((), value)
 
   def hasErrors: Boolean = scope.hasErrors
   def abortOnErrors(): Unit = scope.abortOnErrors()
@@ -58,7 +58,7 @@ private[internal] final class Diagnostics(using scope: Accumulating[Unit]) exten
  * the macro expansion site. Pass `Position.ofMacroExpansion` explicitly when that really is the right place.
  */
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, pos: quotes.reflect.Position): T =
-  summon[Diagnostics].recover(Diagnostic(message, pos), summon[Default[T]]())
+  summon[Diagnostics].raiseWithValue(Diagnostic(message, pos), summon[Default[T]]())
 private[internal] def error(using Quotes, Diagnostics)[T: Default](message: Shown, source: Source): T =
   val (located, pos) = locate(message, source)
   error(located, pos)
