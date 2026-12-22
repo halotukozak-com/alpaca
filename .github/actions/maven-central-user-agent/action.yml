@@ -1,0 +1,15 @@
+name: Maven Central user agent
+description: >
+  Makes the JVMs started by the next steps (Mill, its workers, coursier) send a user agent naming the repository, so
+  that Maven Central can identify the requests (https://central.sonatype.org/faq/429-tooling-provider/). The native
+  scala-cli launcher does not read JVM options and keeps its own identifying user agent. Use after setup-java.
+runs:
+  using: composite
+  steps:
+  - name: Set the user agent
+    shell: bash
+    # _JAVA_OPTIONS reaches every JVM, including nested ones. It replaces any value set by the project and makes every
+    # JVM print "Picked up _JAVA_OPTIONS" to stderr.
+    run: |
+      agent="${GITHUB_REPOSITORY#*/}-ci/1.0 (+https://github.com/$GITHUB_REPOSITORY; ci)"
+      echo "_JAVA_OPTIONS='-Dcoursier.http.agent=$agent'" >> "$GITHUB_ENV"
