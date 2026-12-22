@@ -53,11 +53,11 @@ jobs:
         with:
           java-version: 25
           distribution: 'temurin'
-      - uses: VirtusLab/scala-cli-setup@v1
       - name: Restore dependencies cache
         uses: ./.github/actions/deps-cache
         with:
           add-prefetched: false
+      - uses: VirtusLab/scala-cli-setup@v1
       - name: Check binary and TASTy compatibility
         id: mima
         env:
