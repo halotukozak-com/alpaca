@@ -12,6 +12,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # Waits for the reviewers of the repository's `release` environment (created by sync-shared-config.yml).
     environment: release
     steps:
@@ -24,6 +25,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '25'
+      - name: Restore dependencies cache
+        uses: ./.github/actions/deps-cache
+        with:
+          add-prefetched: false
       # Mill's SonatypeCentralPublishModule reads MILL_PGP_SECRET_BASE64 (base64);
       # PGP_PRIVATE_KEY (shared org secret) is stored armored, so derive the
       # base64 form at runtime rather than keeping a second copy of the key.
