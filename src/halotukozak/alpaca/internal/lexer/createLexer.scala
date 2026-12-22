@@ -7,7 +7,7 @@ package lexer
 //   type that does not conform
 //   https://github.com/halotukozak-com/alpaca/issues/868
 
-import halotukozak.commons.{?>, filterNotNull, Maybe}
+import halotukozak.commons.{?>, mapNotNull, Maybe}
 import halotukozak.alpaca.Token as TokenDef
 import halotukozak.regex.{Regex, Subset, TokenMatcher}
 
@@ -230,8 +230,7 @@ import scala.reflect.NameTransformer
   if duplicated.nonEmpty then abortOnErrors()
 
   val parsed = tokens
-    .map(token => token.regex.?>(regex => (info = token.info, pos = token.pos, regex = regex)))
-    .filterNotNull
+    .mapNotNull(token => token.regex.?>(regex => (info = token.info, pos = token.pos, regex = regex)))
 
   val shadowing = SubsetChecker.checkRegexes(parsed.map(p => (name = p.info.name, subset = Subset.of(p.regex))))
   val byName = parsed.map(p => p.info.name -> p).toMap
