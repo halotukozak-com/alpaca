@@ -6,7 +6,8 @@ inputs:
   mode:
     description: >
       `restore`: restores the latest cache saved on the default branch and (see `add-prefetched`) the files prefetched
-      in this run, and sets the user agent for the next steps; use after setup-java and setup-scala-cli.
+      in this run, and sets the user agent for the next steps; use after setup-java, and before setup-scala-cli so that what it
+      downloads is restored and cached too.
       `upload-delta`: on the default branch (or with `all-branches`), uploads the files the job added since `restore`.
       `save`: adds the files uploaded by all jobs of this run to the latest cache, and saves it as a new entry; does
       nothing if there are no such files, or when not run on a push to the default branch.
