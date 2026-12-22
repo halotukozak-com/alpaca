@@ -4,6 +4,8 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import halotukozak.commons.Maybe
+
 import scala.quoted.*
 
 /**
@@ -31,12 +33,12 @@ private[alpaca] object ValidName:
    * underscore (_) can't name a token.
    *
    * @param name the token name to validate
-   * @return the name if it is valid, `None` once it has been reported
+   * @return the name if it is valid, `null` once it has been reported
    */
   private[internal] def apply(using Quotes, Diagnostics)(name: String, pos: quotes.reflect.Position)
-    : Option[ValidName] =
+    : Maybe[ValidName] =
     name match
       case "" => error(show"Invalid token name: it is empty", pos)
       case invalid @ "_" => error(show"Invalid token name: ${Printable(invalid)}", pos)
-      case valid => Some(valid.asInstanceOf[ValidName])
+      case valid => valid.asInstanceOf[ValidName]
 // $COVERAGE-ON$

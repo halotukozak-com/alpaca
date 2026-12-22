@@ -5,6 +5,8 @@ package halotukozak.alpaca.internal
 
 import halotukozak.mcodec.MCodec
 
+import halotukozak.commons.Maybe
+
 import scala.quoted.*
 
 /**
@@ -21,12 +23,12 @@ private[alpaca] final case class Source(line: Int, file: String, start: Int, end
    * The definition's position, for reporting compile errors at it.
    *
    * A position can only be rebuilt in the macro expansion's own file (reflection can't open another source file), so
-   * this is empty for a definition elsewhere, such as a `given Resolutions` declared next to, not in, the parser.
+   * this is `null` for a definition elsewhere, such as a `given Resolutions` declared next to, not in, the parser.
    */
-  def toPosition(using quotes: Quotes): Option[quotes.reflect.Position] =
+  def toPosition(using quotes: Quotes): Maybe[quotes.reflect.Position] =
     import quotes.reflect.Position
     val sourceFile = Position.ofMacroExpansion.sourceFile
-    Option.when(sourceFile.path == file)(Position(sourceFile, start, end))
+    if sourceFile.path == file then Position(sourceFile, start, end) else null
 
 private[alpaca] object Source:
   def apply(using quotes: Quotes)(pos: quotes.reflect.Position): Source =

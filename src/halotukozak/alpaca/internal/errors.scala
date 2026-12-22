@@ -88,9 +88,9 @@ private[internal] def abortOnErrors()(using Diagnostics): Unit =
  */
 private def locate(using quotes: Quotes)(message: Shown, source: Source): (Shown, quotes.reflect.Position) =
   source.toPosition match
-    case Some(pos) => (message, pos)
-    case None =>
+    case null =>
       (show"$message\n(declared at ${source.file.showRaw}:${source.line + 1})", quotes.reflect.Position.ofMacroExpansion)
+    case pos: quotes.reflect.Position => (message, pos)
 
 /**
  * `message`, naming where `pos` is when the compiler shows the error elsewhere.
