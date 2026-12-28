@@ -138,7 +138,7 @@ object `package` extends Module:
 
   object jvm extends Shared with ScoverageModule:
 
-    def scoverageVersion = "2.5.2"
+    def scoverageVersion = "2.5.3"
 
     object test extends SharedTests with ScoverageTests:
       // scalameta doesn't cross-build to Scala Native, so the cross-check test
