@@ -61,7 +61,7 @@ object Tracking:
     : OnTokenMatch[Ctx] =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
-      constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
+      constValueTuple[m.MirroredElemLabels].toArrayOf[String](using compiletime.summonInline),
     )
 
   /**
