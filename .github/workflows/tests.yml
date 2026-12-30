@@ -150,7 +150,9 @@ jobs:
     name: Test (${{ matrix.platform }})
     needs: [prefetch-deps, discover]
     if: ${{ !cancelled() && needs.discover.result == 'success' }}
+    # id-token lets the Codecov upload authenticate with OIDC instead of a stored token.
     permissions:
+      id-token: write
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
@@ -188,6 +190,16 @@ jobs:
         run: ./mill ${{ matrix.platform }}.test.compile
       - name: Run tests
         run: ./mill ${{ matrix.platform }}.test
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          report_type: test_results
+          use_oidc: true
+          slug: halotukozak-com/${{ github.event.repository.name }}
+          directory: out/${{ matrix.platform }}/test
+          flags: ${{ matrix.platform }}
+          fail_ci_if_error: false
       # Coverage is only instrumented on the jvm module (ScoverageModule).
       - name: Code coverage
         if: matrix.platform == 'jvm'
@@ -196,7 +208,7 @@ jobs:
         if: matrix.platform == 'jvm'
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
           slug: halotukozak-com/${{ github.event.repository.name }}
           fail_ci_if_error: false
       - name: Upload dependencies cache delta
