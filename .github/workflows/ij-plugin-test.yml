@@ -43,10 +43,6 @@ jobs:
   test:
     needs: changes
     if: ${{ needs.changes.outputs.plugin == 'true' }}
-    # id-token lets the Codecov upload authenticate with OIDC instead of a stored token.
-    permissions:
-      contents: read
-      id-token: write
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -87,7 +83,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           report_type: test_results
-          use_oidc: true
+          token: ${{ secrets.CODECOV_TOKEN }}
           slug: halotukozak-com/${{ github.event.repository.name }}
           directory: ij-plugin/build/test-results
           flags: kotlin
@@ -97,7 +93,7 @@ jobs:
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
-          use_oidc: true
+          token: ${{ secrets.CODECOV_TOKEN }}
           slug: halotukozak-com/${{ github.event.repository.name }}
           files: ij-plugin/build/reports/kover/report.xml
           flags: kotlin
