@@ -123,7 +123,7 @@ final class FromDefaultsTest extends AnyFunSuite with Matchers with LoneElement:
       object P extends Parser[Ctx]:
         val root: Rule[Int] = rule:
           case L.NUM(n) => n.value
-    """).distinct.loneElement.message shouldBe "The context should be a case class."
+    """).distinct.loneElement.message should startWith("The context should be a case class, not ")
   }
 
   test("a lexer context that is not a case class is a compile error") {
