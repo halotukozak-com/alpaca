@@ -70,7 +70,6 @@ final class IgnoredToken[+Ctx <: LexerCtx] private[alpaca] () extends Token[Vali
 /** Factory methods for creating token definitions in the lexer DSL. */
 object Token:
 
-  // Compile-time only: coverage cannot see it run.
   // $COVERAGE-OFF$
   /**
    * Creates an ignored token that will be matched but not included in the output.

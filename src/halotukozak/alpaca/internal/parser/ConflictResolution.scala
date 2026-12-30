@@ -81,7 +81,6 @@ private[parser] object ConflictResolutionTable:
       winsOver(first, second) ?: winsOver(second, first)
     }
 
-    // Compile-time only: coverage cannot see it run.
     // $COVERAGE-OFF$
     def verifyNoConflicts()(using Quotes, Diagnostics): Unit = {
       enum VisitState:

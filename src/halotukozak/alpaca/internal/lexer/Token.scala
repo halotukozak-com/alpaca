@@ -155,7 +155,6 @@ object Token:
 
   extension (@unused first: Token[?, ?, ?]) {
 
-    // Compile-time only: coverage cannot see it run.
     // $COVERAGE-OFF$
     /** Resolves the conflicts between this token and each of `others` in favour of `others`; see [[Production.after]]. */
     @compileTimeOnly("`after` can only be used inside Resolutions(...)")
@@ -205,7 +204,6 @@ private[alpaca] final case class DefinedToken[
 
   @compileTimeOnly("`unapply` can only be used in a production of a `rule`")
 
-  // Compile-time only: coverage cannot see it run.
   // $COVERAGE-OFF$
   def unapply(@unused x: Any)(using @unused scope: ProductionScope): Option[LexemeTpe] =
     null.asInstanceOf[Option[LexemeTpe]]

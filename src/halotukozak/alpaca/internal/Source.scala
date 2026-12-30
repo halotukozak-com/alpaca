@@ -19,7 +19,6 @@ import scala.quoted.*
  */
 private[alpaca] final case class Source(line: Int, file: String, start: Int, end: Int) derives MCodec:
 
-  // Compile-time only: coverage cannot see it run.
   // $COVERAGE-OFF$
   /**
    * The definition's position, for reporting compile errors at it.
@@ -34,7 +33,6 @@ private[alpaca] final case class Source(line: Int, file: String, start: Int, end
   // $COVERAGE-ON$
 
 private[alpaca] object Source:
-  // Compile-time only: coverage cannot see it run.
   // $COVERAGE-OFF$
   def apply(using quotes: Quotes)(pos: quotes.reflect.Position): Source =
     Source(pos.startLine, pos.sourceFile.path, pos.start, pos.end)

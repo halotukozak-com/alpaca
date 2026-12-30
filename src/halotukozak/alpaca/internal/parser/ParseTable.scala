@@ -15,7 +15,6 @@ import scala.collection.mutable
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 
-// Compile-time only: coverage cannot see it run.
 // $COVERAGE-OFF$
 
 /**
