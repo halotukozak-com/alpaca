@@ -78,6 +78,16 @@ jobs:
         run: ./gradlew ktlintCheck
       - name: Test
         run: ./gradlew test
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          report_type: test_results
+          token: ${{ secrets.CODECOV_TOKEN }}
+          slug: halotukozak-com/${{ github.event.repository.name }}
+          directory: ij-plugin/build/test-results
+          flags: kotlin
+          fail_ci_if_error: false
       - name: Kotlin coverage
         run: ./gradlew koverXmlReport
       - name: Upload coverage to Codecov
