@@ -4,7 +4,7 @@ package alpaca.internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.containsOnly
+import halotukozak.commons.{containsOnly, TypeRepr as TypeName}
 
 import halotukozak.made.{Made, MadeElem, MadeFieldElem, NotExists}
 
@@ -30,7 +30,7 @@ private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() ->
   case m: Made.ProductOf[T] =>
     () => m.fromTuple(collectDefaults(constValue[m.Label], m.elems).asInstanceOf[m.ElemTypes])
   case _ =>
-    compiletime.error("The context should be a case class.")
+    compiletime.error("The context should be a case class, not " + TypeName[T])
 
 inline private def collectDefaults(inline owner: String, elems: Tuple)(using elems.type containsOnly MadeFieldElem)
   : Tuple =
