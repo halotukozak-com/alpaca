@@ -28,12 +28,11 @@ private[alpaca] def fromDefaults[T: Type](using Quotes, Diagnostics): Expr[() ->
 
 @publicInBinary inline private def deriveFromDefaults[T: Made.Of as m]: () -> T = inline m match
   case m: Made.ProductOf[T] =>
-    () => m.fromTuple(collectDefaults(constValue[m.Label], m.elems).asInstanceOf[m.ElemTypes])
+    () => m.fromTuple(collectDefaults[T](m.elems).asInstanceOf[m.ElemTypes])
   case _ =>
     compiletime.error("The context should be a case class, not " + TypeName[T])
 
-inline private def collectDefaults(inline owner: String, elems: Tuple)(using elems.type containsOnly MadeFieldElem)
-  : Tuple =
+inline private def collectDefaults[Owner](elems: Tuple)(using elems.type containsOnly MadeFieldElem): Tuple =
   inline elems match
     case EmptyTuple => EmptyTuple
     case _: (head *: tail) =>
@@ -43,9 +42,9 @@ inline private def collectDefaults(inline owner: String, elems: Tuple)(using ele
       inline compiletime.erasedValue[head.Default] match
         case _: NotExists =>
           compiletime.error(
-            "Field `" + constValue[MadeElem.ExtractLabel[head]] + "` of " + owner +
+            "Field `" + constValue[MadeElem.ExtractLabel[head]] + "` of " + TypeName[Owner] +
               " has no default value. Every field of a lexer or parser context needs one, so that the initial context can be built.",
           )
         case _ =>
-          (head.default: Any) *: collectDefaults(owner, elems.tail.asInstanceOf[tail & Tuple.Tail[elems.type]])
+          (head.default: Any) *: collectDefaults[Owner](elems.tail.asInstanceOf[tail & Tuple.Tail[elems.type]])
 // $COVERAGE-ON$
