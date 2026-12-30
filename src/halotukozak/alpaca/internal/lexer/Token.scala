@@ -155,6 +155,8 @@ object Token:
 
   extension (@unused first: Token[?, ?, ?]) {
 
+    // Compile-time only: coverage cannot see it run.
+    // $COVERAGE-OFF$
     /** Resolves the conflicts between this token and each of `others` in favour of `others`; see [[Production.after]]. */
     @compileTimeOnly("`after` can only be used inside Resolutions(...)")
     infix def after[ParserType <: parser.Parser[?]: ResolutionScope](
@@ -168,6 +170,7 @@ object Token:
       @unused others: (Production | Token[?, ?, ?])*,
     ): ConflictResolution =
       null.asInstanceOf[ConflictResolution]
+    // $COVERAGE-ON$
   }
 
 /**
@@ -202,6 +205,8 @@ private[alpaca] final case class DefinedToken[
 
   @compileTimeOnly("`unapply` can only be used in a production of a `rule`")
 
+  // Compile-time only: coverage cannot see it run.
+  // $COVERAGE-OFF$
   def unapply(@unused x: Any)(using @unused scope: ProductionScope): Option[LexemeTpe] =
     null.asInstanceOf[Option[LexemeTpe]]
   @compileTimeOnly("`List` can only be used in a production of a `rule`")
@@ -214,6 +219,7 @@ private[alpaca] final case class DefinedToken[
   def SeparatedBy[Separator](using @unused scope: ProductionScope)
     : PartialFunction[Any, List[LexemeTpe | SepValue[Separator]]] =
     null.asInstanceOf[PartialFunction[Any, List[LexemeTpe | SepValue[Separator]]]]
+  // $COVERAGE-ON$
 
 /**
  * A token that is matched but not included in the output.

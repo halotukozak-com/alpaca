@@ -9,6 +9,9 @@ import halotukozak.alpaca.internal.lexer.Token
 
 import scala.annotation.{compileTimeOnly, unused}
 
+// Compile-time only: coverage cannot see it run.
+// $COVERAGE-OFF$
+
 // In its own file because an opaque type is transparent to the whole file that declares it.
 /**
  * A reference to one of the parser's productions inside [[Resolutions]], taken from `production.<name>` or
