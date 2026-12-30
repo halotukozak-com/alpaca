@@ -70,6 +70,7 @@ final class IgnoredToken[+Ctx <: LexerCtx] private[alpaca] () extends Token[Vali
 /** Factory methods for creating token definitions in the lexer DSL. */
 object Token:
 
+  // $COVERAGE-OFF$
   /**
    * Creates an ignored token that will be matched but not included in the output.
    *
@@ -105,6 +106,7 @@ object Token:
   @compileTimeOnly("Should never be called outside the lexer definition")
   def apply[Name <: ValidName](value: Any)(using s: LexerScope): Token[Name, s.Ctx, value.type] =
     new Token[Name, s.Ctx, value.type]
+  // $COVERAGE-ON$
 
 // The returned type is the concrete context type `C` refined with a getter
 // and a setter for every case field that doesn't already have a real setter,

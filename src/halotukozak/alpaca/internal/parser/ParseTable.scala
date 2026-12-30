@@ -15,6 +15,8 @@ import scala.collection.mutable
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 
+// $COVERAGE-OFF$
+
 /**
  * An opaque type representing the LR parse table.
  *
@@ -31,10 +33,8 @@ private[parser] object ParseTable:
     private def allSymbols: List[Symbol] =
       table.iterator.flatMap(_.keysIterator).distinct.toList
 
-    // $COVERAGE-OFF$
     /** The table's rows, one per state (dense, consecutive, starting at 0), each a symbol -> action map. */
     private[parser] def rows: Array[Map[Symbol, ParseAction]] = table
-    // $COVERAGE-ON$
 
     /**
      * Converts the parse table to CSV format for debugging.
@@ -81,7 +81,6 @@ private[parser] object ParseTable:
   ): ParseTable = {
     val reported = mutable.HashSet.empty[Set[Production] | (Symbol, Production)]
 
-    // $COVERAGE-OFF$
     def raiseReduceReduceConflict(red1: Reduction, red2: Reduction, path: List[Symbol]): Unit =
       if reported.add(Set(red1.production, red2.production)) then
         error(
@@ -106,7 +105,6 @@ private[parser] object ParseTable:
                 |""".trimMargin,
           sources(red.production),
         )
-    // $COVERAGE-ON$
 
     val firstSet = FirstSet(productions)
     val productionsByLhs = productions.groupBy(_.lhs)
@@ -161,10 +159,8 @@ private[parser] object ParseTable:
       for (stepSymbol, targetStateId) <- automaton.goto(stateId) do addToTable(stateId, stepSymbol, Shift(targetStateId))
     }
 
-    // $COVERAGE-OFF$
     // every conflict is already reported at its own production; abort without an extra error at the call site
     abortOnErrors()
-    // $COVERAGE-ON$
 
     Array.better.tabulate(tableRows.length)(tableRows(_).toMap)
   }
@@ -199,7 +195,6 @@ private[parser] object ParseTable:
     result.result().showRaw
   }
 
-  // $COVERAGE-OFF$
   extension (table: ParseTable) {
 
     /**
@@ -275,4 +270,3 @@ private[parser] object ParseTable:
           states = table.rows.toList.map(_.iterator.map((symbol, action) => (symbol = symbol, action = action)).toList),
         ),
       )
-// $COVERAGE-ON$

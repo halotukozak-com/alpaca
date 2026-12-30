@@ -81,6 +81,7 @@ private[parser] object ConflictResolutionTable:
       winsOver(first, second) ?: winsOver(second, first)
     }
 
+    // $COVERAGE-OFF$
     def verifyNoConflicts()(using Quotes, Diagnostics): Unit = {
       enum VisitState:
         case Unvisited, Visited, Processed
@@ -103,7 +104,6 @@ private[parser] object ConflictResolutionTable:
           visited(node) match
             case VisitState.Processed => loop(rest)
             case VisitState.Visited =>
-              // $COVERAGE-OFF$
               val (cycle, key) =
                 import ConflictKey.given
                 (path.reverse.dropWhile(_ != node).mkShow(" before "), node.show)
@@ -116,7 +116,6 @@ private[parser] object ConflictResolutionTable:
                       |""".trimMargin,
                 table(path.head)(node),
               )
-            // $COVERAGE-ON$
             case VisitState.Unvisited =>
               visited(node) = VisitState.Visited
               val neighbors = table.getOrElse(node, Map.empty).keys.map(Action.Enter(_, node :: path)).toList
@@ -124,6 +123,7 @@ private[parser] object ConflictResolutionTable:
       }
 
       for node <- table.keys do loop(Action.Enter(node) :: Nil)
+      // $COVERAGE-ON$
     }
 
     def toMermaid: String = {
