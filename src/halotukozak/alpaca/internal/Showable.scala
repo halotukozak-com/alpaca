@@ -10,7 +10,7 @@ import halotukozak.made.*
 import scala.NamedTuple.NamedTuple
 import scala.annotation.publicInBinary
 import scala.quoted.*
-import halotukozak.commons.{containsOnly, to}
+import halotukozak.commons.to
 
 /**
  * A type class for converting values to their string representation.
@@ -136,7 +136,8 @@ private[alpaca] object Showable:
         val showables =
           compiletime
             .summonAll[Tuple.Map[m.ElemTypes, Showable]]
-            .to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
+            .to(Array)
+            .asInstanceOf[Array[Showable[Any]]]
         val values = t.asInstanceOf[Product].productIterator
         val shown = showables.zip(values).map(_.show(_))
         if showables.isEmpty then name.showRaw
@@ -146,7 +147,8 @@ private[alpaca] object Showable:
         val showables =
           compiletime
             .summonAll[Tuple.Map[m.ElemTypes, Showable]]
-            .to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
+            .to(Array)
+            .asInstanceOf[Array[Showable[Any]]]
         val index = m.ordinal(t)
         val shown = showables(index).show(t)
         show"${name.showRaw}($shown)"
