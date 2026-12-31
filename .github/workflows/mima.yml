@@ -101,6 +101,8 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ]; then
             base_sha=$(git rev-parse HEAD^1)
             baseline_label="main@${base_sha:0:7}"
+            # Self-hosted runners keep the clone, but not RUNNER_TEMP, between jobs.
+            git worktree prune
             git worktree add --detach --quiet "$RUNNER_TEMP/old-src" "$base_sha"
             if [ ! -x "$RUNNER_TEMP/old-src/mill" ]; then
               # Bootstrapping a scala-cli -> Mill migration: the parent commit predates
