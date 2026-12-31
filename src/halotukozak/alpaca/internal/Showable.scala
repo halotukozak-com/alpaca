@@ -134,7 +134,9 @@ private[alpaca] object Showable:
         val name = m.label
         val fields = m.elemLabels.to(Array)
         val showables =
-          compiletime.summonAll[Tuple.Map[m.ElemTypes, Showable]].to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
+          compiletime
+            .summonAll[Tuple.Map[m.ElemTypes, Showable]]
+            .to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
         val values = t.asInstanceOf[Product].productIterator
         val shown = showables.zip(values).map(_.show(_))
         if showables.isEmpty then name.showRaw
@@ -142,7 +144,9 @@ private[alpaca] object Showable:
       case m: Made.SumOf[T] =>
         val name = m.label
         val showables =
-          compiletime.summonAll[Tuple.Map[m.ElemTypes, Showable]].to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
+          compiletime
+            .summonAll[Tuple.Map[m.ElemTypes, Showable]]
+            .to(using containsOnly.refl[Tuple, Showable[Any]])(Array)
         val index = m.ordinal(t)
         val shown = showables(index).show(t)
         show"${name.showRaw}($shown)"
