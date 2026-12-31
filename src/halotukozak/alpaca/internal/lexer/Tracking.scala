@@ -10,7 +10,6 @@ import scala.annotation.implicitNotFound
 import scala.compiletime.{constValueTuple, erasedValue, summonFrom}
 import scala.annotation.publicInBinary
 import scala.deriving.Mirror
-import halotukozak.commons.{containsOnly, toArrayOf}
 
 /**
  * A per-token update for a single lexer-context field (a "fragment" such as
@@ -61,7 +60,7 @@ object Tracking:
     : OnTokenMatch[Ctx] =
     materializeImpl[Ctx](
       fieldSteps[m.MirroredElemTypes](0),
-      constValueTuple[m.MirroredElemLabels].toArrayOf[String](using containsOnly.refl),
+      constValueTuple[m.MirroredElemLabels].productIterator.asInstanceOf[Iterator[String]].toArray,
     )
 
   /**
