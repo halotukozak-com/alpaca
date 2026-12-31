@@ -5,7 +5,6 @@ package internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.*
 import halotukozak.made.*
 
 import scala.NamedTuple.NamedTuple
