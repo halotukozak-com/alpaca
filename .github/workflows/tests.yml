@@ -15,7 +15,7 @@ jobs:
   # downloads new dependencies once for all jobs
   prefetch-deps:
     name: Prefetch dependencies
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -54,7 +54,7 @@ jobs:
     name: Scalafmt
     needs: [prefetch-deps]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -79,7 +79,7 @@ jobs:
     name: Docs
     needs: [prefetch-deps]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -118,7 +118,7 @@ jobs:
     name: Discover platforms
     needs: [prefetch-deps]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     outputs:
       platforms: ${{ steps.platforms.outputs.platforms }}
@@ -155,7 +155,7 @@ jobs:
       id-token: write
       contents: read
       pull-requests: write
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -232,7 +232,7 @@ jobs:
     concurrency:
       group: deps-cache-save
       queue: max
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
