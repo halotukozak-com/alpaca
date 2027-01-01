@@ -208,7 +208,7 @@ class AlpacaLrDriverTest {
         // PsiBuilderImpl.assertMarkersBalanced, corrupting the file on every edit).
         for (incomplete in listOf("1 +", "sin(1", "sin(", "(", "1 + 2 *")) {
             val builder = driveRaw(incomplete)
-            builder.buildTree() // throws ("marker was never done()") if anything was left unresolved
+            val _ = builder.buildTree() // throws ("marker was never done()") if anything was left unresolved
         }
     }
 
