@@ -27,14 +27,18 @@ object BinCompatCheck {
     // MiMa silently treats a missing JAR as empty.
     for (jar <- List(oldJar, newJar))
       require(new File(jar).isFile, s"not a file: $jar")
-    val classpath = sharedCp.split(File.pathSeparator).iterator
-      .filter(_.nonEmpty).map(new File(_)).toList
+    val classpath = sharedCp
+      .split(File.pathSeparator)
+      .iterator
+      .filter(_.nonEmpty)
+      .map(new File(_))
+      .toList
 
     def problems(prev: String, curr: String): List[Problem] =
       new MiMaLib(classpath).collectProblems(new File(prev), new File(curr), Nil)
 
     val backward = problems(oldJar, newJar)
-    val forward  = problems(newJar, oldJar)
+    val forward = problems(newJar, oldJar)
 
     def report(label: String, ps: List[Problem]): Unit =
       if (ps.isEmpty) println(s"[mima] $label: OK")
