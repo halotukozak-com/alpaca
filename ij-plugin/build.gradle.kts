@@ -35,6 +35,8 @@ dependencies {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
+        allWarningsAsErrors.set(true)
+        freeCompilerArgs.add("-Xreturn-value-checker=full")
         // Kotlin's default ("enable") emits a compatibility bridge in every implementing class for
         // each default method of an implemented interface -- including ones we never touch. Several
         // IntelliJ Platform interfaces (e.g. ToolWindowFactory) have default methods marked

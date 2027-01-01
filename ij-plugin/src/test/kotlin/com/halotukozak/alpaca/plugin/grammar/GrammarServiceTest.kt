@@ -40,13 +40,13 @@ class GrammarServiceTest : BasePlatformTestCase() {
             .map { it.name }
 
     fun `test scans the export directory once and reuses the result until invalidated`() {
-        writeLexer("L@L1", versionedJson("""[{"name":"A","pattern":"a","ignored":false}]"""))
+        val _ = writeLexer("L@L1", versionedJson("""[{"name":"A","pattern":"a","ignored":false}]"""))
         val service = GrammarService.getInstance(project)
 
         assertEquals(listOf("A"), service.singleLexerTokenNames())
 
         // Change the file on disk; the cached scan must not reflect it yet.
-        writeLexer("L@L1", versionedJson("""[{"name":"B","pattern":"b","ignored":false}]"""))
+        val _ = writeLexer("L@L1", versionedJson("""[{"name":"B","pattern":"b","ignored":false}]"""))
         assertEquals(listOf("A"), service.singleLexerTokenNames())
 
         service.invalidate()
@@ -63,7 +63,7 @@ class GrammarServiceTest : BasePlatformTestCase() {
     }
 
     fun `test resolveForFile maps a file's extension to the associated grammar`() {
-        writeLexer("MyLexer@L7", versionedJson("""[{"name":"kw","pattern":"let","ignored":false}]"""))
+        val _ = writeLexer("MyLexer@L7", versionedJson("""[{"name":"kw","pattern":"let","ignored":false}]"""))
         AlpacaSettingsState.getInstance(project).associations =
             mutableListOf(GrammarAssociation(extension = "demo", lexerGrammarId = "MyLexer@L7"))
 
@@ -84,7 +84,7 @@ class GrammarServiceTest : BasePlatformTestCase() {
 
     fun `test shows a notification when a scan finds a version-incompatible export`() {
         // The pre-envelope shape: a bare array, no "version" key at all -> version 0.
-        writeLexer("Old.L@L1", """[{"name":"kw","pattern":"let","ignored":false}]""")
+        val _ = writeLexer("Old.L@L1", """[{"name":"kw","pattern":"let","ignored":false}]""")
         val notifications = mutableListOf<Notification>()
         project.messageBus.connect(testRootDisposable).subscribe(
             Notifications.TOPIC,
@@ -95,14 +95,14 @@ class GrammarServiceTest : BasePlatformTestCase() {
             },
         )
 
-        GrammarService.getInstance(project).exportedGrammars()
+        val _ = GrammarService.getInstance(project).exportedGrammars()
 
         assertEquals(1, notifications.size)
         assertTrue(notifications.single().content.contains("Old.L@L1.tokens.json"))
     }
 
     fun `test does not renotify while the scan stays cached`() {
-        writeLexer("Old.L@L1", """[{"name":"kw","pattern":"let","ignored":false}]""")
+        val _ = writeLexer("Old.L@L1", """[{"name":"kw","pattern":"let","ignored":false}]""")
         val notifications = mutableListOf<Notification>()
         project.messageBus.connect(testRootDisposable).subscribe(
             Notifications.TOPIC,
@@ -114,8 +114,8 @@ class GrammarServiceTest : BasePlatformTestCase() {
         )
         val service = GrammarService.getInstance(project)
 
-        service.exportedGrammars()
-        service.exportedGrammars()
+        val _ = service.exportedGrammars()
+        val _ = service.exportedGrammars()
 
         assertEquals(1, notifications.size)
     }

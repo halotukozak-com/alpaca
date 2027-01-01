@@ -5,3 +5,5 @@ root = true
 # apply. This exception is scoped to test sources on purpose, not disabled project-wide.
 [src/test/**/*.kt]
 ktlint_standard_function-naming = disabled
+# ktlint reads the unnamed `val _ =` as a backing property
+ktlint_standard_backing-property-naming = disabled

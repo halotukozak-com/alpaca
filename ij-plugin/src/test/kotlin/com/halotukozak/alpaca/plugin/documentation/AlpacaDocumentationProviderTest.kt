@@ -94,6 +94,7 @@ class AlpacaDocumentationProviderTest : BasePlatformTestCase() {
         myFixture.configureByText("test.calc", "pi")
         myFixture.editor.caretModel.moveToOffset(0)
 
+        @Suppress("DEPRECATION")
         val target = DocumentationManager.getInstance(project).findTargetElement(myFixture.editor, myFixture.file)
 
         assertNotNull(target)
