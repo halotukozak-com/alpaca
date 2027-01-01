@@ -5,12 +5,12 @@ package internal
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import halotukozak.commons.*
 import halotukozak.made.*
 
 import scala.NamedTuple.NamedTuple
 import scala.annotation.publicInBinary
 import scala.quoted.*
+import halotukozak.commons.to
 
 /**
  * A type class for converting values to their string representation.
@@ -132,9 +132,12 @@ private[alpaca] object Showable:
     inline m match
       case m: Made.ProductOf[T] =>
         val name = m.label
-        val fields = m.elemLabels.toArrayOf[String]
+        val fields = m.elemLabels.to(Array)
         val showables =
-          compiletime.summonAll[Tuple.Map[m.ElemTypes, Showable]].toArrayOf[Showable[Any]](using containsOnly.refl)
+          compiletime
+            .summonAll[Tuple.Map[m.ElemTypes, Showable]]
+            .to(Array)
+            .asInstanceOf[Array[Showable[Any]]]
         val values = t.asInstanceOf[Product].productIterator
         val shown = showables.zip(values).map(_.show(_))
         if showables.isEmpty then name.showRaw
@@ -142,7 +145,10 @@ private[alpaca] object Showable:
       case m: Made.SumOf[T] =>
         val name = m.label
         val showables =
-          compiletime.summonAll[Tuple.Map[m.ElemTypes, Showable]].toArrayOf[Showable[Any]](using containsOnly.refl)
+          compiletime
+            .summonAll[Tuple.Map[m.ElemTypes, Showable]]
+            .to(Array)
+            .asInstanceOf[Array[Showable[Any]]]
         val index = m.ordinal(t)
         val shown = showables(index).show(t)
         show"${name.showRaw}($shown)"
