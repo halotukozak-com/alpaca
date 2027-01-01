@@ -29,14 +29,14 @@
 
 import java.io.File
 import java.net.URI
-import java.nio.file.{Files, FileSystems, Path, Paths}
+import java.nio.file.{FileSystems, Files, Path, Paths}
 
 import scala.jdk.CollectionConverters.*
 
 import tastymima.TastyMiMa
 import tastymima.intf.Config
 
-@main def tastyCompatCheck(oldJar: String, oldCp: String, newJar: String, newCp: String): Unit =
+@main def tastyCompatCheck(oldJar: String, oldCp: String, newJar: String, newCp: String): Unit = {
   val javaBase = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
 
   def classpath(jar: Path, cp: String): List[Path] =
@@ -51,7 +51,10 @@ import tastymima.intf.Config
   val privatePackages =
     if !Files.exists(privatePackagesFile) then Nil
     else
-      Files.readAllLines(privatePackagesFile).asScala.toList
+      Files
+        .readAllLines(privatePackagesFile)
+        .asScala
+        .toList
         .map(_.takeWhile(_ != '#').trim)
         .filter(_.nonEmpty)
   if privatePackages.nonEmpty then
@@ -67,3 +70,4 @@ import tastymima.intf.Config
     println(s"[tasty-mima] backward (TASTy built against the release vs the new JAR): ${problems.size} problem(s)")
     problems.foreach(p => println(s"  - ${p.getDescription}"))
     sys.exit(2)
+}
