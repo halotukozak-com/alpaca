@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Formats the staged Scala files with scalafmt and the staged Kotlin files with ktlint before each commit.
+# Enable once per clone with: git config core.hooksPath .githooks
+# Skip a single commit with: git commit --no-verify
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# Prints the staged files matching the pathspecs, one per line. Test resources are fixtures and stay as they are.
+staged() {
+  git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- "$@" \
+    ':(exclude,glob)**/src/test/resources/**'
+}
+
+# Prints the nearest .scalafmt.conf above a file, if any.
+scalafmt_conf() {
+  local dir
+  dir="$(dirname "$1")"
+  while :; do
+    if [ -f "$dir/.scalafmt.conf" ]; then echo "$dir/.scalafmt.conf"; return; fi
+    [ "$dir" = . ] && return 0
+    dir="$(dirname "$dir")"
+  done
+}
+
+# run_scalafmt <config> <format|check> <files...>
+# Scalafmt cannot parse some capture checking syntax yet. CI lets such files through, and so does this hook.
+run_scalafmt() {
+  local conf="$1" mode="$2" check=() command out
+  shift 2
+  [ "$mode" = check ] && check=(--check)
+  if command -v scalafmt >/dev/null; then
+    command=(scalafmt --non-interactive --respect-project-filters --config "$conf")
+  elif command -v scala-cli >/dev/null; then
+    # The workspace keeps the .scala-build cache out of the working tree.
+    command=(scala-cli fmt --power --workspace "$(git rev-parse --absolute-git-dir)" --scalafmt-conf "$conf")
+  else
+    echo "pre-commit: install scalafmt or scala-cli" >&2
+    return 1
+  fi
+  out="$("${command[@]}" ${check[@]+"${check[@]}"} "$@" 2>&1)" && return 0
+  # An unformatted file shows up as a diff. Parse errors without one do not fail the commit.
+  if grep -q 'error: \[dialect' <<<"$out" && ! grep -q '^@@ ' <<<"$out"; then
+    [ "$mode" = check ] && grep 'error: \[dialect' <<<"$out" | sed 's/^/pre-commit: scalafmt skipped, cannot parse: /' >&2
+    return 0
+  fi
+  printf '%s\n' "$out" >&2
+  return 1
+}
+
+# Prints the directory of the nearest Gradle build above a file that applies the ktlint Gradle plugin, if any.
+ktlint_gradle_root() {
+  local dir
+  dir="$(dirname "$1")"
+  while :; do
+    if [ -x "$dir/gradlew" ]; then
+      if git grep -q 'org\.jlleitschuh\.gradle\.ktlint' -- "$dir/*.gradle.kts" "$dir/*.versions.toml"; then
+        echo "$dir"
+      fi
+      return 0
+    fi
+    [ "$dir" = . ] && return 0
+    dir="$(dirname "$dir")"
+  done
+}
+
+# run_ktlint <gradle root or -> <format|check> <files...>
+# A build with the ktlint Gradle plugin decides the ktlint version and the excluded sources; otherwise use ktlint itself.
+run_ktlint() {
+  local root="$1" mode="$2" format=() task=ktlintCheck filter="" file
+  shift 2
+  if [ "$root" != - ]; then
+    [ "$mode" = format ] && task=ktlintFormat
+    for file in "$@"; do filter+="${file#"$root"/}"$'\n'; done
+    "$root/gradlew" -p "$root" -q "$task" "-PinternalKtlintGitFilter=$filter"
+    return
+  fi
+  if ! command -v ktlint >/dev/null; then
+    echo "pre-commit: install ktlint" >&2
+    return 1
+  fi
+  [ "$mode" = format ] && format=(--format)
+  ktlint --relative ${format[@]+"${format[@]}"} "$@"
+}
+
+# format_files <runner> <config> <files...>
+format_files() {
+  local runner="$1" conf="$2"
+  shift 2
+  if ! git diff --quiet -- "$@"; then
+    # Formatting would pull unstaged hunks into the commit, so only check.
+    if ! "$runner" "$conf" check "$@"; then
+      echo "pre-commit: format these files yourself, some also have unstaged changes:" >&2
+      printf '  %s\n' "$@" >&2
+      return 1
+    fi
+    return 0
+  fi
+  # The check below reports whatever the formatter could not fix.
+  "$runner" "$conf" format "$@" || true
+  git add -- "$@"
+  "$runner" "$conf" check "$@"
+}
+
+scala=()
+kotlin=()
+while IFS= read -r file; do scala+=("$file"); done < <(staged '*.scala' '*.sc')
+while IFS= read -r file; do kotlin+=("$file"); done < <(staged '*.kt' '*.kts')
+
+if [ "${#scala[@]}" -gt 0 ]; then
+  configs="$(for file in "${scala[@]}"; do scalafmt_conf "$file"; done | sort -u)"
+  while IFS= read -r conf; do
+    [ -n "$conf" ] || continue
+    group=()
+    for file in "${scala[@]}"; do
+      [ "$(scalafmt_conf "$file")" = "$conf" ] && group+=("$file")
+    done
+    format_files run_scalafmt "$conf" "${group[@]}"
+  done <<<"$configs"
+fi
+
+if [ "${#kotlin[@]}" -gt 0 ]; then
+  roots="$(for file in "${kotlin[@]}"; do root="$(ktlint_gradle_root "$file")"; echo "${root:--}"; done | sort -u)"
+  while IFS= read -r root; do
+    group=()
+    for file in "${kotlin[@]}"; do
+      own="$(ktlint_gradle_root "$file")"
+      [ "${own:--}" = "$root" ] && group+=("$file")
+    done
+    format_files run_ktlint "$root" "${group[@]}"
+  done <<<"$roots"
+fi
