@@ -149,11 +149,21 @@ object `package` extends Module:
       override def sourcesFolders = super.sourcesFolders :+ os.sub / "src-jvm-native"
 
   object js extends Shared with ScalaJSModule:
+    // no Scoverage here, so the full tree checker can run (CI only: it costs compile time)
+    override def scalacOptions = Task {
+      super.scalacOptions() ++ Option.when(isCI())("-Ycheck:all")
+    }
+
     def scalaJSVersion = "1.23.0"
 
     object test extends SharedTests with ScalaJSTests
 
   object native extends Shared with ScalaNativeModule:
+    // no Scoverage here, so the full tree checker can run (CI only: it costs compile time)
+    override def scalacOptions = Task {
+      super.scalacOptions() ++ Option.when(isCI())("-Ycheck:all")
+    }
+
     def scalaNativeVersion = "0.5.14"
 
     object test extends SharedTests with ScalaNativeTests:
